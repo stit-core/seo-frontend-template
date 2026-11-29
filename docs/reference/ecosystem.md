@@ -36,7 +36,7 @@
 
 | шаблон → форк | роль |
 |---|---|
-| `business-strategy-template` → `<org>/strategy` | design-time source of truth: бизнес, AJTBD, SWOT, карта гипотез, карта процесса-опыта, продукты (vision/surface, interface, screens, **FSD-карта `fsd/<surface>/`**, telegram-bot-flow, mobile, services + domains), ИТ-периметр |
+| `business-strategy-template` → `<org>/strategy` | design-time source of truth: бизнес, AJTBD, SWOT, карта гипотез, карта процесса-опыта, продукты (vision/surface, interface — карта реализации историй, screens, **FSD-карта `fsd/<surface>/`**, слой страницы сайта, дизайн, telegram-bot-flow, mobile, services + domains), ИТ-периметр |
 | `project-infra-template-compose` → `<org>/infra` | runtime проекта (docker-compose на VPS) и **хаб**: программы сквозных задач, выкатка тегов (`make bump`) |
 | `go-backend-template` → `<org>/backend` | Go-сервис: HTTP API и данные — если сайту нужны данные извне |
 | `spa-frontend-template` → `<org>/frontend` | React SPA (кабинет, всё за логином) |
@@ -69,7 +69,6 @@
 | источник | потребитель | что |
 |---|---|---|
 | `../strategy/docs/projects/<slug>/fsd/<surface>/` | `site/` | карта слайсов — вход `/scaffold` и `/de-template` |
-| `../strategy/docs/projects/<slug>/{interface,screens}/<surface>/` | `site/` | контекст: аудитории, ситуации, экраны, блоки — из них растут тексты страниц |
 | `../strategy/.claude/skills/design-deep-dive/` (база знаний и утилиты) | `site/` | нормы SEO и GEO: реестр ботов `crawlers.yaml` — копией в `src/shared/seo` (сверяет `pnpm geo:probe`), `geo_probe.py` — шаг `/seo-audit`, `copy_lint.py` — шаг `/content`; утилиты запускаются из чекаута соседа его окружением, без соседа шаги пропускаются |
 | `docs/stack/**` (здесь) | `/de-template`, `/scaffold` | платформенные решения: источник контента, маршруты, режимы, env |
 | `docs/reference/deployment.md` (здесь) | `infra/` | env-контракт образа |
