@@ -6,7 +6,7 @@ paths: ["src/features/lead-form/**", "src/pages/api/**", "src/pages/_contacts/**
 # Формы и антиспам
 
 Форма работает **без JavaScript**: браузер шлёт обычный `POST` на `/api/contact`
-(`application/x-www-form-urlencoded`), сервер отвечает разметкой или редиректом. Островок формы
+(`application/x-www-form-urlencoded`), сервер отвечает разметкой или редиректом. Остров формы
 не нужен и не заводится — всё, что он мог бы улучшить, уже делает браузер.
 
 Форма — движок `features/lead-form` над набором каталога базы `lead-forms.yaml`, который называет

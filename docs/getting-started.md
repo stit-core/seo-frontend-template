@@ -27,13 +27,13 @@ JavaScript — только острова по реестру, один Docker-
 2. /init-service      → оркестратор онбординга:
    ├─ привязка к FSD-карте из ../strategy (проектируется там его /fsd-deep-dive)
    ├─ /stack-deep-dive → платформа: docs/stack/*.md до status: stable
-   ├─ gate: стек stable + stable-записи карты + state чист
+   ├─ гейт: стек stable + stable-записи карты + state чист
    ├─ /de-template    → идентичность, политика ПДн, прунинг reference-набора
    └─ /scaffold       → свои страницы, коллекции, виджеты
 3. /content           → первые записи
 4. pnpm check         → гейт
 5. /seo-audit         → проверка выдачи
-6. /release           → образ в registry → rollout в <org>/infra (make bump SVC=site)
+6. /release           → образ в registry → выкатка через <org>/infra (make bump SVC=site)
 ```
 
 ## Шаг 0: подготовка
@@ -106,7 +106,7 @@ pnpm check            # полный гейт
 ## Гейт перед push
 
 ```bash
-pnpm check    # gate — состав: .claude/rules/tests-pipeline.md § Gate
+pnpm check    # гейт — состав: .claude/rules/tests-pipeline.md § Gate
 ```
 
 Его же гоняет pre-push — для пушимого HEAD на чистом дереве; `test:http` — HTTP-набор на

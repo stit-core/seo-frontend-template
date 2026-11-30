@@ -128,5 +128,6 @@ GEO: реестр ботов — копия равна базе; 16 шаблон
 дальше руками: Rich Results Test по /blog/<slug>, PSI mobile по главной
 ```
 
-Правки — отдельным проходом, после «да» юзера: description и title живут рядом со
-страницей или во frontmatter записи, маршруты — в `docs/reference/rendering.md`.
+Правки — отдельным проходом, после «да» юзера: title и description страницы — мета её copy deck
+в `strategy/` (rule `content-invariants`), у записи — её frontmatter; маршруты — в
+`docs/reference/rendering.md`.

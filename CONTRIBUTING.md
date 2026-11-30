@@ -43,7 +43,7 @@
 ## Перед PR
 
 ```bash
-pnpm check      # gate — состав: .claude/rules/tests-pipeline.md § Gate
+pnpm check      # гейт — состав: .claude/rules/tests-pipeline.md § Gate
 pnpm test:e2e   # браузерный набор (axe, раскладка, переход, петля, тема, форма без JS) — обязательный шаг /release
 ```
 

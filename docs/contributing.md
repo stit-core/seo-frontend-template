@@ -12,7 +12,7 @@
 ├─ rules/            # правила: подгружаются по `paths`, когда агент читает файл темы
 ├─ skills/           # процедуры: smartdev, plan, init-service, stack-deep-dive,
 │                    #   de-template, scaffold, content, seo-audit, release
-├─ plans/           # активные планы <slug>.md и backlog.md (skill /plan)
+├─ plans/            # активные планы <slug>.md и backlog.md (skill /plan)
 ├─ hooks/            # guard-bash.sh — хук Claude Code против обходов git-хуков
 └─ settings.json     # настройки сессии: deny-правила и подключение хука
 ```

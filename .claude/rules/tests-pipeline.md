@@ -1,5 +1,5 @@
 ---
-description: Тестовая дисциплина — два проекта Vitest, Container API для .astro, axe-хелпер, Playwright на prod-сборке (HTTP-набор в gate, браузерный — в /release), покрытие с порогами-храповиком, состав gate.
+description: Тестовая дисциплина — два проекта Vitest, Container API для .astro, axe-хелпер, Playwright на prod-сборке (HTTP-набор в гейте, браузерный — в /release), покрытие с порогами-храповиком, состав гейта.
 paths: ["src/**/*.test.ts", "e2e/**", "vitest.config.ts", "src/shared/lib/testing/**", ".gate-fixtures/**", "scripts/*.mjs"]
 ---
 
@@ -154,7 +154,7 @@ paths: ["src/**/*.test.ts", "e2e/**", "vitest.config.ts", "src/shared/lib/testin
 | `size` | бюджеты `.size-limit.cjs` в brotli: CSS сборки, HTML самой тяжёлой страницы и шрифты ДС (строка — с первым файлом); серверный бандл — без сжатия |
 | `test:http` | HTTP-набор на prod-сервере из этой сборки |
 
-`pnpm test:e2e` — браузерный набор: обязательный шаг `/release`, в gate не входит (тянет браузер).
+`pnpm test:e2e` — браузерный набор: обязательный шаг `/release`, в гейт не входит (тянет браузер).
 
 ## Что не делаем
 

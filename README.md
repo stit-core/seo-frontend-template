@@ -86,7 +86,7 @@ pnpm geo:probe <origin>     # GEO-шаг /seo-audit: проба соседнег
 pnpm bots:sources           # источники сетей ботов реестра — configs/crowdsec/ai-bots.sources хаба <org>/infra
 pnpm accept:image <image>   # приёмка собранного образа до пуша в registry
 pnpm template:update        # обвязка шаблона в форк: новые теги шаблона, перенос до тега — TO=vX.Y.Z
-pnpm check            # gate — состав: .claude/rules/tests-pipeline.md § Gate
+pnpm check            # гейт — состав: .claude/rules/tests-pipeline.md § Gate
 ```
 
 Перед claim «готово» / push — **`pnpm check`** (его же гоняет pre-push — для пушимого HEAD на
@@ -97,7 +97,7 @@ pnpm check            # gate — состав: .claude/rules/tests-pipeline.md �
 Feature-Sliced Design, импорты строго нисходящие (`app → pages → widgets → features →
 entities → shared`); между слайсами одного слоя — запрещены. Границы держит ESLint
 (`boundaries` с резолвером + `no-restricted-imports`), структуру — Steiger; `.gate-fixtures/`
-с заведомыми нарушениями входит в gate, чтобы линтеры не деградировали молча.
+с заведомыми нарушениями входит в гейт, чтобы линтеры не деградировали молча.
 
 ```
 content/redirects.yaml   адреса как данные: переезды старого сайта и 410, один хоп с любой формы адреса
