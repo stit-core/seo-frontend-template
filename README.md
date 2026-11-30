@@ -228,6 +228,16 @@ shutdown под Traefik и отказывается стартовать, есл
 
 ## Из шаблона — в свой сайт
 
+Свой сайт — форк: Use this template на Gitea → `<org>/site`, клон в корень проекта
+(`~/git/<org>/site`), remote шаблона без его тегов (их `pnpm template:update` держит в
+`refs/template/*`, отдельно от релизов форка) и закрытый push в него — иначе случайный push
+проекта уйдёт в шаблон, а через его зеркало — на GitHub:
+
+```bash
+git remote add --no-tags template git@git.stit.tech:stit-core/seo-frontend-template.git
+git remote set-url --push template no_push
+```
+
 Форк проходит путь «онбординг → платформа → разворот → свои страницы»: `/init-service`
 ведёт по этапам, `/stack-deep-dive` заполняет `docs/stack/*.md`, `/de-template`
 подставляет идентичность и реквизиты оператора и чистит reference-набор, `/scaffold` и
