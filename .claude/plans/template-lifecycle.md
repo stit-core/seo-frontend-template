@@ -30,7 +30,7 @@ blocked-by: —
   `upgrade`, теги `template/v1.*` (аннотация — `docs/contributing.md § Версия обвязки`), archtest `TestTemplatePaths`,
   `TestNoConflictMarkers`, `TestCanonicalTemplate`, `TestProseReferencesExist`, `validate-stack-doc.sh`, план
   `onboarding`, «Маршрут задачи» и «Готово» `CLAUDE.md`, накопитель `.claude/plans/handoff.md`, guard.
-- Находки, хвосты и мутации — `M/plans/template-lifecycle.coverage.md` (`M` = `~/git/stit-core/stit-ssr-audit/`): § 1–4
+- Находки, хвосты и мутации — `M/plans/template-lifecycle.coverage.md` (`M` — локальный архив материалов аудита вне репо): § 1–4
   — куда ушла каждая находка и хвост, § 5 — набор (шаг переносит сдвинутые), § 6 — сценарии; аудит —
   `M/reports/harness.md`, эксперименты и прототип самопроверки — `M/harness/`; отчёты валидаторов этапов —
   `M/validation-template-lifecycle-<этап>.md` (ниже — «отчёт B», «отчёт C»).

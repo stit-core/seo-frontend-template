@@ -30,8 +30,8 @@ blocked-by: —
   чтение `shared/strategy`, реестр островов и оболочка, rules и `/release`; вливание — дирижёр. P8 этапы D–G (счётчик и
   баннер из брифа, автор, `/scaffold collection` из `collections[]`) и P9 этапы D–F (prune «без блога» и формы) — после
   этого плана, на его коде; `check:prose`, `check:identity` и `check:stack` P9 — в `pnpm check`.
-- Находки, мутации и числа проверок — `M/plans/forms-consent-collections.coverage.md` (`M` = `~/git/stit-core/stit-ssr-
-  audit/`): § 1–3 — находки плана, § 5 — набор приёмки (шаг переносит сдвинутые), § 6 — сценарии S9, § 7 — проверки
+- Находки, мутации и числа проверок — `M/plans/forms-consent-collections.coverage.md` (`M` — локальный архив материалов
+  аудита вне репо): § 1–3 — находки плана, § 5 — набор приёмки (шаг переносит сдвинутые), § 6 — сценарии S9, § 7 — проверки
   этапов; эталон — `M/p5b2a/sets/ref45.py`, набор первого плана — `M/acc-p5a/sets/set38.py`, ворота — `M/acc-p5a/gates/`;
   мутации догфудера — `M/dogmut/mutations.mjs`, ветка `worktree-agent-a406185c2ed2ca966`; отчёты валидаторов —
   `M/validation-forms-consent-collections-{A,B}.md`.

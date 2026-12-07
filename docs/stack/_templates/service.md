@@ -30,10 +30,10 @@ status: draft
 
 ## Связь с экосистемой
 
-Sibling-checkout'ы форков одной org (`~/git/<org>/…`):
+Соседние рабочие копии форков в корне проекта (`~/git/<org>/…`):
 
-- strategy: `git.stit.tech/<org>/strategy` — design SoT; поля резолва ниже
-- infra: `git.stit.tech/<org>/infra` — runtime проекта и хаб: программы сквозных задач и выкатка
+- strategy: `git.stit.tech/<org>/strategy` — design-time источник истины; поля резолва ниже
+- infra: `git.stit.tech/<org>/infra` — рантайм проекта и хаб: программы сквозных задач и выкатка через хаб
   (`make bump SVC=site TAG=` там)
 - backend: `git.stit.tech/<org>/backend` (если сайт берёт данные извне)
 - frontend: `git.stit.tech/<org>/frontend` — приложение за логином (если есть)

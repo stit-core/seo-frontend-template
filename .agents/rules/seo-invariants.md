@@ -1,0 +1,1 @@
+../../.claude/rules/seo-invariants.md

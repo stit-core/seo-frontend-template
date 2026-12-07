@@ -79,8 +79,25 @@ const pnpmTarget = (name) =>
 const PNPM_CALL = /\bpnpm\s+(?:run\s+)?([a-z][\w:.-]*)/g
 
 const skill = (name) => tracked.has(`.claude/skills/${name}/SKILL.md`)
-// Встроенные команды Claude Code и скилл соседнего strategy (карта сайта проектируется там): не скиллы репо.
-const NOT_REPO_SKILLS = new Set(['clear', 'code-review', 'security-review', 'fsd-deep-dive'])
+// Встроенные команды агентов и скиллы соседних репо экосистемы (корень, strategy, infra): не скиллы этого репо.
+const NOT_REPO_SKILLS = new Set([
+  'clear',
+  'code-review',
+  'security-review',
+  'init-root',
+  'root-status',
+  'plan-fact',
+  'init-project',
+  'bootstrap-vps',
+  'add-service',
+  'design-deep-dive',
+  'design-audit',
+  'fsd-deep-dive',
+])
+// Одноразовые скиллы онбординга: на каноне обязаны быть в репо, а в развёрнутом форке удаляются на шаге A.10 /de-template.
+const ONBOARDING_SKILLS = new Set(['init-service', 'de-template'])
+const knownSkill = (name) =>
+  skill(name) || NOT_REPO_SKILLS.has(name) || (!isCanonical(root) && ONBOARDING_SKILLS.has(name))
 // Корни файловой системы — `/app` образа, `/tmp`: пути, а не скиллы.
 const FS_ROOTS = new Set([
   'app',
@@ -244,10 +261,7 @@ for (const doc of prose) {
     if (kind !== '' && KEBAB.test(span)) {
       listKind = kind
       references++
-      const missing =
-        kind === 'rule'
-          ? !tracked.has(`.claude/rules/${span}.md`)
-          : !skill(span) && !NOT_REPO_SKILLS.has(span)
+      const missing = kind === 'rule' ? !tracked.has(`.claude/rules/${span}.md`) : !knownSkill(span)
       // Имя дальше по перечню, которое называет каталог или файл репо, — не правило и не скилл: «правило `comments` и
       // `scripts`».
       const other = listed && (inRepo(span) || names.has(span) || names.has(`${span}.md`))
@@ -275,7 +289,7 @@ for (const doc of prose) {
       if (slash) {
         const [, name] = slash
         references++
-        if (!skill(name) && !NOT_REPO_SKILLS.has(name) && !FS_ROOTS.has(name) && !address(ref)) {
+        if (!knownSkill(name) && !FS_ROOTS.has(name) && !address(ref)) {
           problems.push(`${doc}: ${ref} — не скилл репо и не адрес сайта`)
         }
         continue

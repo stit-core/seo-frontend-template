@@ -1,95 +1,109 @@
 ---
 name: init-service
-description: Оркестратор онбординга форка seo-frontend-template — ведёт путь форк → привязка к FSD-карте из соседнего <org>/strategy (её проектирует там /fsd-deep-dive) → стек (/stack-deep-dive) → /de-template → /scaffold своих страниц и коллекций, пока проект не перестанет помнить про шаблон. Применяй на свежем форке (pnpm check:identity красный — имя пакета шаблона, демо-идентичность и демо-факты оператора на месте) и когда юзер спрашивает, как превратить шаблон в свой сайт или с чего начать. Сам не проектирует и не де-темплейтит — чейнит специализированные скиллы по порядку.
+description: Оркестратор онбординга форка seo-frontend-template — ведёт путь форк → привязка к слою страницы site/<surface>/ и пакету дизайна из соседнего <org>/strategy (проектируются там через /design-deep-dive) и локальному снимку ./strategy/ → стек (/stack-deep-dive) → /de-template → /scaffold своих страниц, блоков и коллекций → защита remote template с no_push. Применяй на свежем форке (pnpm check:identity красный — имя пакета шаблона, демо-идентичность и демо-факты оператора на месте) и когда спрашивают, как превратить шаблон в свой сайт.
 ---
 
 # Skill: init-service (онбординг-оркестратор)
 
-Дирижёр пути «форк шаблона → свой сайт». Не проектирует и не генерирует сам —
-**ведёт по этапам и чейнит** специализированные скиллы. Один проход доводит до
-проекта, который ничего не помнит про шаблон.
+Дирижёр пути «форк шаблона → свой сайт». Не проектирует и не генерирует файлы сам — **ведёт по
+этапам и передаёт управление** специализированным скиллам до самостоятельного проекта без следов
+лица шаблона.
 
-Путь для человека — `docs/getting-started.md`; этот скил его исполняет.
+Путь для человека описан в `docs/getting-started.md`; этот скилл его исполняет.
 
 ## Когда применять
 
-- «/init-service» / «онбординг» / «развернул форк, что дальше»
-- Свежий форк — `pnpm check:identity` красный: в файлах форка лицо шаблона — имя пакета, `SITE_NAME` и
-  профили `src/shared/config/site.ts`, бриф и демо-факты оператора `strategy/`, знак, иконки и превью
-  `public/`, демо-записи коллекций и строки `content/redirects.yaml`
+- «/init-service», «онбординг», «развернул форк, что дальше»
+- Свежий форк — `pnpm check:identity` красный: в файлах форка остаётся лицо шаблона (имя пакета,
+  `SITE_NAME` и профили в `src/shared/config/site.ts`, бриф и демо-факты оператора в `strategy/`,
+  иконки и превью в `public/`, демо-записи коллекций и `content/redirects.yaml`)
 
 ## Когда НЕ применять
 
-- Проект уже развёрнут (`pnpm check:identity` зелёный: лица шаблона в файлах форка нет) — это
-  обычный день-в-день, иди в `/smartdev`
-- Юзер хочет добавить страницу/коллекцию в уже-свой проект — это `/scaffold`
-- Юзер хочет написать запись — это `/content`
+- Проект уже развёрнут (`pnpm check:identity` зелёный) — штатная работа через `/smartdev`
+- Канонический репозиторий шаблона (`origin` — `stit-core/seo-frontend-template`) — никогда
+- Нужно добавить страницу или коллекцию в готовый проект — `/scaffold`; написать запись — `/content`
 
 ## Pre-flight
 
-- [ ] Форк создан, репо склонирован (Gitea → **Use this template** → `<org>/site`)
-- [ ] `pnpm install` прогнан
-- [ ] `pnpm prepare` поставил lefthook-хуки
-- [ ] `pnpm dev` открывается на `http://localhost:4321`
+- [ ] Репо не канон шаблона (`origin` ведёт на `<org>/site`, форк через Gitea **Use this template**)
+- [ ] `pnpm install` и `pnpm prepare` (git-хуки lefthook) выполнены
+- [ ] `pnpm dev` открывается на `http://localhost:4321` (остановка демона: `pnpm astro dev stop`)
 
-Если нет — подскажи шаг 0 из `docs/getting-started.md` и дальше не иди.
+Если что-то не готово — подскажи шаг 0 из `docs/getting-started.md` и остановись.
 
-## Этапы (чейнить по порядку, не делать самому)
+## Этапы (выполнять строго по порядку)
 
-### 1. Привязаться к FSD-карте в `<org>/strategy`
+### 1. Привязаться к слою страницы в `<org>/strategy` и снимку `./strategy/`
 
-- Карта поверхности проектируется в соседнем `<org>/strategy`
-  (`docs/projects/<slug>/fsd/<surface>/`, его `/fsd-deep-dive`) — **не здесь**
-- Проверить sibling-checkout: `../strategy` (или `strategy-path`) существует и
-  слой `fsd/<surface>/` заведён. Нет — next-step юзеру: «спроектируй FSD-карту в
-  `<org>/strategy` (`/fsd-deep-dive`) и вернись», дальше не идти
-- Записать `project-slug` / `strategy-path` / `surface` в `docs/stack/service.md`
-- Колонок `indexable`/`freshness` в FSD-карте нет: `indexable` выводится из `guard`,
-  `freshness` — из источника контента, исключения пишутся строкой в
-  `docs/stack/rendering.md`
+Для поверхностей рода `site` и `landing` (`web-kind: site | landing`) соседний
+`business-strategy-template` **не создаёт** FSD-карту `fsd/<surface>/` — вход сайта образуют слой
+страницы и пакет дизайна:
+
+- Проверить соседнюю рабочую копию `../strategy` (или `strategy-path`) и наличие артефактов продукта
+  в `docs/projects/<slug>/`:
+  - слой страницы `site/<surface>/` (`site-brief.yaml`, `site-map.yaml`, `plans/<page>.yaml`,
+    `copy/<page>*.yaml`);
+  - факты и голос `facts*.yaml`, `voice*.yaml`;
+  - пакет дизайна `design/` и `design/<surface>/` с манифестом готовности `ready.yaml`.
+- Если проект ведётся со `strategy`, но `site/<surface>/` там ещё не заведён — направь пользователя
+  спроектировать слой страницы и дизайн в `<org>/strategy` (`/design-deep-dive`) и вернуться. Если
+  сайт ведётся автономно без `../strategy`, данные проекта заполняются в той же форме прямо в
+  локальном снимке `./strategy/`.
+- Записать `project-slug`, `strategy-path` (по умолчанию `../strategy`) и `surface` в паспорт
+  сервиса `docs/stack/service.md`.
 
 ### 2. Спроектировать стек → `/stack-deep-dive`
 
-- Скопировать нужные `docs/stack/_templates/*.md` → `docs/stack/*.md`
-  (10 обязательных; `api` и `analytics` — по ответу в первой волне)
-- `/stack-deep-dive` ведёт волнами поверх дефолтов шаблона
-- Gate: `pnpm check:stack --stable` зелёный — обязательные и заведённые условные `stable`, в каждой
-  секции формы решение; blocker'ов в `state/` нет
+- Скопировать нужные `docs/stack/_templates/*.md` → `docs/stack/*.md` (10 обязательных; `api` и
+  `analytics` — по ответам первой волны).
+- Пройти `/stack-deep-dive` волнами поверх дефолтов шаблона.
+- Гейт этапа: `pnpm check:stack --stable` зелёный, открытых `**blocker**` в `state/` нет.
 
 ### 3. Развернуть фундамент → `/de-template`
 
-Gate перед запуском: стек `stable`; записи FSD-карты, нужные первому развороту,
-`stable`; нет открытых `**blocker**`.
+Гейт перед запуском: `pnpm check:stack --stable` зелёный; единицы первого разворота из
+`site/<surface>/` и `design/<surface>/ready.yaml` готовы (`ready: true`) и лежат в снимке
+`./strategy/`; нет открытых `**blocker**`.
 
-`/de-template` читает stable-артефакты и разворачивает по `Generates`:
-переименование пакета, README, идентичность сайта и оператора, политика ПДн без
-демо-фактов, prune неиспользуемой части reference-набора. Финал — зелёный
-`pnpm check`.
+`/de-template` переименовывает пакет, обновляет `README.md`, подставляет идентичность сайта,
+реальные реквизиты оператора и политику ПДн (без `example: true`), обновляет тексты страниц и
+редиректы, вычищает лишнюю часть reference-набора и удаляет одноразовые файлы онбординга.
 
-### 4. Свои страницы и коллекции → `/scaffold`
+### 4. Свои страницы, блоки и коллекции → `/scaffold`
 
-По stable-записям FSD-карты (`<strategy-path>/docs/projects/<slug>/fsd/<surface>/`):
+По снимку `./strategy/` (`site/<surface>/site-map.yaml`, `plans/<page>.yaml`, `copy/<page>*.yaml`)
+и манифесту `design/<surface>/ready.yaml`:
 
-- `entities.md` → `/scaffold collection` (сущность с контентом); сущность без контента — вручную по
-  rule `fsd-architecture`
-- `pages.md` → `/scaffold page` (ru + en) и `/scaffold route` (служебный маршрут)
-- `features.md` → `/scaffold feature`
-- блоки секций планов `strategy/site/<поверхность>/plans/` → `/scaffold block` (блок каталога, которого ещё нет
-  в `src/widgets/`)
+- `collections[]` из `site-map.yaml` и `docs/stack/content.md` → `/scaffold collection` (сущности
+  без коллекций — вручную по rule `fsd-architecture`);
+- блоки из `plans/<page>.yaml`, которых ещё нет в `src/widgets/`, → `/scaffold block`;
+- страницы из `site-map.yaml` (у лендинга без карты — из `plans/*.yaml`) → `/scaffold page`;
+- сценарии форм/интерактива и служебные маршруты из `docs/stack/{routing,rendering,api}.md` →
+  `/scaffold feature` и `/scaffold route`.
 
-После каждого — `pnpm typecheck && pnpm lint && pnpm steiger` зелёные.
+После каждого артефакта — `pnpm typecheck && pnpm lint && pnpm steiger` зелёные.
 
-### 5. Наполнить и выпустить
+### 5. Наполнить, защитить remote шаблона и выпустить
 
-- Первые записи — `/content`
-- Проверить выдачу — `/seo-audit`
-- Образ в registry — `/release` (handoff в `<org>/infra`)
+- Подключить remote канонического шаблона без тегов и с запретом push (чтобы случайный push проекта
+  не ушёл в шаблон, а обновления обвязки подтягивались через `/upgrade` и `pnpm template:update`):
+  ```bash
+  git remote get-url template >/dev/null 2>&1 ||
+    git remote add --no-tags template git@git.stit.tech:stit-core/seo-frontend-template.git
+  git remote set-url --push template no_push
+  git remote get-url --push template   # обязано вывести: no_push
+  ```
+- Первые записи коллекций — `/content`
+- Полный гейт (включая живой HTTP-рантайм) — `pnpm check`
+- Проверка выдачи и доступности ботам — `/seo-audit`
+- Образ в реестр и handoff в хаб `<org>/infra` — `/release`
 
 ## Границы
 
-Скилл только ведёт по этапам: FSD-карту проектирует `<org>/strategy`, стек —
-`/stack-deep-dive`, фундамент разворачивает `/de-template`; их процедуры здесь не дублируются.
+Скилл только оркестрирует этапы: слой страницы и дизайн проектируются в `<org>/strategy`
+(`/design-deep-dive`), стек — в `/stack-deep-dive`, фундамент разворачивает `/de-template`.
 
-- `/de-template` — только после зелёных gate'ов этапа 3; проектирование не пропускается ради
-  «быстро сгенерить», и `src/` не пишется, пока артефакты не заполнены
-- reference-набор удаляется после того, как свои страницы готовы: до этого он живой образец
+- `/de-template` запускается только после зелёного гейта этапа 3: `src/` не пишется вслепую до
+  заполнения артефактов.
+- Reference-набор удаляется после проектирования своих страниц: до этого он служит живым образцом.

@@ -12,13 +12,12 @@ strategy: слоя страницы, пакета дизайна и `ready.yaml`
 владельца; содержание работы — в планах фаз.
 
 ## Контекст
-- **Аудит** (HEAD `0c5869c`, 2026-10-06): отчёт — https://claude.ai/artifact/PpN1W64Arfq9rRf3BUUZUM (Artifact
-  `action: read`), локальная копия — `~/git/stit-core/stit-ssr-audit/audit-report.html`. Отчёты углов с
-  `file:line`, экспериментами и рекомендациями — `~/git/stit-core/stit-ssr-audit/reports/<угол>.md`: `harness`,
+- **Аудит** (HEAD `0c5869c`, 2026-10-06): сводный отчёт по 12 углам (`audit-report.html`) и разборы углов с
+  `file:line`, экспериментами и рекомендациями (`reports/<угол>.md`): `harness`,
   `code`, `tests`, `enforcement`, `seo`, `geo`, `security`, `perf`, `contract`, `stack`, `dogfood-diary`,
   `dogfood-mutations`. ID находок — `<угол>-NN` (`HAR`, `LIF`, `COD`, `TST`, `ENF`, `SEO`, `GEO`, `SEC`, `PRF`,
   `CON`, `STK`, `DOG`); решения — `R01…R28`.
-- **Материалы** (`M` = `~/git/stit-core/stit-ssr-audit/`):
+- **Материалы** (`M` — локальный архив материалов и стендов аудита вне репо):
   - `BRIEF.md` — рубрика и правила экспериментов; семафоры `heavy.sh` (два тяжёлых прогона на машину) и
     `exclusive.sh` (порты и Docker — по одному);
   - `prompts.md` — промпты исполнителя, валидатора, фикса и перепроверки;

@@ -1,297 +1,102 @@
 ---
-description: SEO-канон шаблона — head через DocumentLayout (мета — copy deck как есть, title/description уникальны, self-canonical, hreflang только для реальных переводов, OG полный), JSON-LD в head только про видимое и ровно типы плана страницы в границах head-kit, одна организация и авторы по @id, подпись автора — его Person, даты — только у записи, политика ИИ-ботов из реестра базы, robots.txt и ключ IndexNow on-demand на runtime origin, sitemap.xml и фиды — файлы сборки, staging в три контура, ботам тот же ответ, гейты seo:check и HTTP-набор, GEO-проба geo:probe.
+description: SEO-канон шаблона — head через DocumentLayout (мета из copy deck или frontmatter, уникальные title/description в бюджетах, self-canonical, взаимный hreflang, полный OG), JSON-LD в head строго про видимое и по типам плана в границах head-kit, единая организация и авторы по @id, политика ИИ-ботов по crawlers.yaml, on-demand robots.txt и ключ IndexNow, сборочные sitemap.xml и rss.xml, три контура staging, гейты seo:check, test:http и geo:probe.
 paths: ["src/shared/seo/**", "src/shared/config/site.ts", "src/app/layouts/**", "src/pages/**", "src/widgets/breadcrumbs/**", "scripts/seo-check.mjs", "scripts/lib/html.mjs", "scripts/lib/sitemap.mjs", "e2e/http/**", "public/**"]
 ---
 
 # SEO-инварианты
 
-Всё, что читает краулер, — в первом HTML: `<head>` собирает `app/layouts/document.astro` из
-props страницы (`shared/seo/seo-head.astro` + JSON-LD из пропа `jsonLd` и `BreadcrumbList` из пропа
-`crumbs`). Абсолютные URL —
-только через `absoluteUrl()` (`shared/seo`): runtime `SITE_URL` на on-demand, плейсхолдер
-сборки на prerender (штампует entrypoint).
+Весь индексируемый контент отдаётся в первом HTML-ответе: `<head>` формирует
+`app/layouts/document.astro` из пропсов страницы (`shared/seo/seo-head.astro`, JSON-LD из `jsonLd` и
+`BreadcrumbList` из `crumbs`). Все абсолютные URL строятся через `absoluteUrl()` (`shared/seo`): на
+сборке ставится плейсхолдер `https://__site_origin__` под штамповку контейнера, на on-demand —
+живой `SITE_URL`.
 
 ## Страница (`<head>`)
 
-- Каждая страница — через `DocumentLayout` с `meta`: мета copy deck как есть (у записи коллекции — её
-  `title` и `description`) — `<title>` и description; бренд в заголовке пишет strategy, суффикса у
-  оболочки нет. Тексты превью ссылки — `og_title` и `og_description` copy deck, без них — заголовок
-  и описание. `seo:check` сверяет мету с источником (план страницы — строка карты по её адресу): у
-  страницы плана одной страницы `<title>` и description — мета её copy deck на языке страницы, у
-  записи коллекции — её frontmatter (страницы 2…N списка дополняют мету номером строкой словаря, у
-  тега и страницы без плана мета — словарь: их держат правила сниппета), og:title и og:description —
-  тексты превью ссылки copy deck страницы, без них — `<title>` и description; текст сравнивается в
-  нормализации пробелов (`normalizeSpace`). title и description уникальны среди всех страниц сборки. Сниппет индексируемой страницы — в бюджетах:
-  заголовок целиком — до 65 знаков, без имени сайта — от трёх слов и не общий («Контакты», «Блог —
-  Бренд», «О компании» — их заменит поисковик), description — 70–170 знаков; всё это держит
-  `seo:check` по `scripts/lib/site-policy.mjs`, у записей те же числа — ещё и Zod-схема коллекции
-- Индексируемая (prerendered) страница: self-canonical абсолютным URL без query и хвостового
-  слеша (`absoluteUrl()` нормализует путь сам), `<meta name="robots">` не печатается; полный OG
-  (`type/title/description/url/site_name/locale` + `image` с `width/height/alt`), `twitter:card`;
-  `og:type` — от типа страницы: `article` у записи коллекции (проп `article` — её даты, с ними и
-  `article:*_time`), у остальных — `website`.
-  Регистр пути не нормализуется; cross-domain canonical запрещён. Canonical — единственная форма
-  адреса, по которой сервер отдаёт страницу: с любой другой (хвостовой и двойной слеш,
-  `/index.html`, точки, другая запись процентов) обёртка процесса отвечает одним 301 на неё, со
-  спрятанным разделителем (`%2F`) — 404. За edge двойной слеш, точки и букву процентами Traefik
-  приводит сам, и по такому адресу отвечает страница: дубль закрывает этот же canonical, а ссылку
-  неканонической формы в сборке валит `check:links` (`docs/reference/rendering.md § Нормализация
-  URL`)
-- Служебная страница (404, подтверждение заявки, ответ обработчика формы, `500`) — проп
-  `noindex` layout'а: только `<meta name="robots" content="noindex">`, без canonical/OG/hreflang;
-  разрешающие и запрещающие директивы не смешиваются (Яндекс выбирает разрешающую). 404 и 410 — на
-  языке префикса пути (`localeOf`, `shared/i18n`): под `/<lang>/…` — на этом языке; у 404 — пути на главную
-  и главные разделы (блок `not-found` своего плана, версия страницы — на каждом языке сайта); `500` —
-  файл сборки, запроса не знает — дефолтная локаль. Язык в теле страницы ошибки один. Prerendered
-  служебная страница — маршрут из `NOINDEX_ROUTES` (`scripts/lib/site-policy.mjs`), вне карты
-  сайта и вне пар hreflang: `noindex` на любой другой странице (в любой форме: `robots`,
-  `googlebot`, `yandex`, `bingbot`, любым регистром) `seo:check` валит, и он же сверяет карту со
-  сборкой. Второй законный `noindex` — тонкая страница тега: меньше трёх опубликованных записей
-  локали (`TAG_INDEX_MIN_POSTS` политики; у коллекции — `isTagIndexable`). Право на него тегу
-  `seo:check` берёт из источника, а не из списка, и держит порог в обе стороны: тонкий тег в
-  индексе и тег от порога под `noindex` — оба нарушения. На prerendered мета — значение сборки, поэтому
-  staging закрывают `ROBOTS_POLICY` (`robots.txt` + `X-Robots-Tag: noindex, nofollow`, который
-  обёртка процесса ставит на каждый ответ, статику включительно) и Traefik (`basicAuth` +
-  `X-Robots-Tag`) — три контура
-- hreflang — только при реальном переводе, по карте переводов страницы (проп `translations`: версии
-  страницы карты strategy, twin записи по `findTranslation`, та же страница списка или тега от порога
-  на другой локали): полный взаимный набор всех версий и `x-default` (версия первой локали
-  дескриптора, у которой версия есть — дефолтной) с self-ссылкой, все на своём origin; версия одна —
-  ни одной `<link hreflang>`; `og:locale` — строка дескриптора, `og:locale:alternate` — у каждой другой
-  версии; canonical внутри локали; авторедиректов по `Accept-Language` нет. Переключатель языка в
-  шапке — каждый перевод самоназванием языка; без перевода — главная языка или ничего, по
-  `untranslated_fallback` версии в карте
-- `og:image` — превью ссылки 1200×630: у записи с обложкой — её кадр JPEG (`ogImageOf` модуля сборки
-  блога `src/pages/_blog/images.ts`: конвейер картинок Astro серверному бандлу не нужен; файл `_astro/`,
-  `immutable`), иначе `public/og-default.png` (`OG_DEFAULT_IMAGE`,
-  `shared/config/site.ts`); URL абсолютный на своём origin, файл есть в сборке. `seo:check` сверяет
-  сам файл с нормой базы (`OG_IMAGE` политики): 1200×630 и те же размеры в мета, JPEG или PNG, до
-  300 КБ
-- Публичные идентификаторы сайта — поля `shared/config/site.ts`, не env: prerendered печатается
-  на сборке, а образ собирается без env. `SITE_VERIFICATION.google`/`.yandex` — токены Search
-  Console и Вебмастера (пусто — тега нет; альтернатива — HTML-файл в `public/` или DNS TXT),
-  `METRIKA_ID` — счётчик (пусто — ни одного стороннего скрипта), `AI_BOTS_POLICY` — политика
-  ИИ-ботов (§ robots.txt)
-- `<meta name="keywords">` — никогда; RSS autodiscovery `<link rel="alternate"
-  type="application/rss+xml">` — на каждой странице языка с блогом, фид своей локали
-- Иконки сайта печатает layout, первой — PNG 192×192 (`public/icon-192.png`), следом ICO и SVG
-  браузерам. Для выдачи Google принимает растр (SVG в списке его форматов нет) от 8×8 и советует
-  крупнее 48×48; какую из нескольких иконок он возьмёт, справка не говорит — первой стоит та, что
-  ему подходит. `seo:check`: первая иконка страницы — PNG не мельче `ICON_MIN_SIDE` политики
-  сборки, файл в сборке — того же размера, что обещает `sizes`; на главных иконка обязательна
+- **Мета и сниппет**: `DocumentLayout` печатает `meta` из copy deck страницы как есть (бренд в
+  `title` закладывает `strategy`, оболочка суффиксов не добавляет; у записи коллекции — frontmatter;
+  у страниц `2…N` списка — с номером из словаря). `og:title`/`og:description` берутся из
+  `og_title`/`og_description` copy deck с фолбэком на `title`/`description`. `title` и `description`
+  обязаны быть уникальными по всей сборке; бюджеты индексируемой страницы (`scripts/lib/site-policy.mjs`
+  и схемы коллекций): `title` ≤ 65 знаков, без бренда ≥ 3 слов и не общий ярлык («Контакты»,
+  «О компании»), `description` — 70–170 знаков; `<meta name="keywords">` запрещён.
+- **Canonical и OG**: индексируемая страница не выводит `<meta name="robots">`, несёт self-canonical
+  без query и хвостового слеша (кросс-доменный canonical запрещён; регистр пути чувствителен, любые
+  неканонические формы URL обёртка `docker/server.mjs` закрывает одним 301, `%2F` — 404), полный OG
+  (`website`, у записи с датами — `article` и `article:*_time`), `twitter:card` и RSS autodiscovery
+  своей локали. `og:image` — 1200×630 JPEG/PNG ≤ 300 КБ (`OG_IMAGE`): кадр мастера обложки
+  (`ogImageOf` в `src/pages/_blog/images.ts`) или `public/og-default.png` (`OG_DEFAULT_IMAGE`).
+- **Служебные страницы и staging**: маршруты `404`, `500`, подтверждение заявки и ответ формы несут
+  проп `noindex` (`<meta name="robots" content="noindex">` без canonical, OG и hreflang; 404 и 410
+  отдаются на языке префикса пути, `500` — на дефолтной локали). Разрешённые prerendered-маршруты с
+  `noindex` перечислены в `NOINDEX_ROUTES` (`scripts/lib/site-policy.mjs`); второй законный случай —
+  страница тега с числом записей локали ниже `TAG_INDEX_MIN_POSTS` (3 записи, проверяется в обе
+  стороны). Не-прод закрывают три независимых контура: `ROBOTS_POLICY=noindex` (`Disallow: /` +
+  `X-Robots-Tag: noindex, nofollow` от `docker/server.mjs` на каждый ответ), `basicAuth` и
+  `X-Robots-Tag` на Traefik.
+- **Локали и `hreflang`**: выводится только для реально существующих переводов (`translations` по
+  версиям `site-map.yaml`, `findTranslation` записи, парным спискам и индексируемым тегам) — полный
+  взаимный набор с self-ссылкой и `x-default` на первую доступную локаль дескриптора; при одной
+  версии `hreflang` не печатается. Авторедиректов по `Accept-Language` нет; переключатель языка в
+  шапке следует `untranslated_fallback` карты.
+- **Публичные идентификаторы и иконки**: `SITE_VERIFICATION`, `METRIKA_ID`, `AI_BOTS_POLICY` и
+  `CLEAN_PARAMS` задаются в `shared/config/site.ts` (не в env, чтобы попадать в prerender). Первая
+  иконка в `<head>` — растровый `public/icon-192.png` (PNG ≥ `ICON_MIN_SIDE` = 48 px с совпадением
+  реального размера файла для выдачи Google), за ней ICO и SVG.
 
 ## JSON-LD
 
-- Печатает layout в `<head>` из пропов `jsonLd` и `crumbs` (`<JsonLdScript>`: `<script
-  type="application/ld+json">`, `<` экранируется; data block не исполняется, nonce ему не нужен).
-  В `<body>` скриптов нет — ни исполняемых, ни data block. Блок — любой `<script>` этого типа,
-  какие бы ещё атрибуты ни стояли у тега (`jsonLdBlocks`, `scripts/lib/html.mjs`): сырой тег в слоте
-  `head` читают те же правила. Микроданных (`itemscope`, `itemtype`, `itemprop`) в разметке нет —
-  сущности размечает только JSON-LD, вторую разметку валит `seo:check`
-- Типы — `seo.structured_data` плана страницы (`StrategyPage.structuredData`): страница печатает
-  фабриками `shared/seo` ровно их по порядку плана, `BreadcrumbList` — оболочка из крошек; тест
-  страниц сверяет типы с планом на каждой странице снимка и каждом языке, узел — со схемой своего
-  типа. План — в границах head-kit (`plan_fields.structured_data`): типы строки `page_types` его типа
-  страницы (`page.page_type`) и подтипы её `structured_data_subtypes`; `BreadcrumbList` ставят видимые
-  крошки (`recipes.breadcrumb`), а не тип страницы. У шаблона: главная — `Organization` + `WebSite` (на
-  главной каждого языка), «О компании» — `AboutPage`, контакты — `ContactPage` + `LocalBusiness`,
-  список блога и тег — `CollectionPage`, запись — `Article`. `FAQPage`, `HowTo`, `SearchAction` нет ни
-  у одного типа страницы head-kit: их не печатает ни одна страница. `seo:check` читает снимок strategy
-  проекта модулем правил `shared/strategy/contract.ts`: у каждой страницы `dist/client` (под `noindex`
-  тоже) типы блоков — ровно её план (строка карты по адресу страницы, у страниц 2…N списка — план
-  списка: `pageAt`), у страницы без плана (`500`, адрес вне карты) разметки нет; каждый план — в
-  границах head-kit своего типа (`headKitTypes`; у типа словаря strategy без строки head-kit — только
-  `BreadcrumbList`: пустой план законен, другой тип — нарушение). Новый тип разметки — план strategy и
-  фабрика вместе со страницей, а не правка скрипта
-- Организация у сайта одна — граф по `@id`: её узлы (`Organization` главной, `LocalBusiness`
-  контактов) и каждая ссылка на неё (`publisher` сайта и списков, `about` «О компании» и контактов,
-  `author` и `publisher` записи) несут `@id` `<origin>/#org`, `WebSite` — `<origin>/#website`, на него
-  ссылается `isPartOf` страниц; имя сущности — бренд (`SITE_NAME`), юрлицо — `legalName` (оператор
-  плана). Ядро узла одно; контакты и реквизиты — `machine` фактов, которые называет страница (`fact:`
-  плана и `fact_ids` её текстов copy deck), по таблице head-kit `fields_from_facts`: телефон, почта,
-  адрес, часы `openingHoursSpecification` (время hh:mm:ss), координаты, ИНН и НДС; часы и координаты —
-  свойства места, их несёт только `LocalBusiness`. Реализацию сверяет с копией каталога тест фабрик.
-  `LocalBusiness` — NAP страницы: без факта адреса и с каналом-ссылкой страницы (`tel:`, `mailto:`)
-  мимо `machine` её фактов — ошибка сборки с ключом. Блоки отдельные, не `@graph`: ссылка — `@type`,
-  `@id` и `name`, блок читается и на странице без узла организации. `seo:check`: свою организацию
-  узнаёт роль узла типа из `ORG_TYPES` политики сборки (на любой глубине блока) — блок такого типа и
-  узел в любой роли вне `FOREIGN_ORG_ROLES` политики (издатель, `about`, `provider`, автор-организация) —
-  организация сайта при любых имени и `@id`; чужой она бывает только в роли третьей стороны — место
-  работы, членство и аффилиация человека, спонсор и источник денег (`worksFor`, `memberOf`,
-  `affiliation`, `sponsor`, `funder`; новая роль — строкой списка) — и внутри чужой на любой глубине
-  (её родитель, подразделение), а своя там — узел с `@id` своего origin или с именем сайта (`SITE_NAME`
-  из политики проекта). У каждого узла организации сайта этот `@id`, узел с этим `@id` — только таких
-  типов (подтип `LocalBusiness` — строкой в `ORG_TYPES`), имя на всю сборку одно, издатель `WebSite`
-  и записи — организация; чужую правила организации не судят
-- Автор записи — `Person` из реестра `entities/author` (поле `author`) или, без него, организация
-  по `@id`. У автора свой `@id` `<origin>/#author-<id>` — один на все страницы и локали, имя и
-  роль (`jobTitle`) — на языке страницы и те же строки, что печатает видимая подпись; подпись — ссылка
-  `rel="author"` на профиль автора (поле `profile` реестра), `url` `Person` — тот же профиль (страница
-  сайта — абсолютным адресом). `seo:check`:
-  у `Person` свой `@id` на своём origin, имя и роль видны на странице, у одного `@id` на одной
-  локали имя одно; человек внутри чужой организации (её основатель, сотрудник) без своего `@id` —
-  не автор сайта, правила автора его не судят; подпись ⇒ `Person` — у ссылки `rel="author"` в
-  видимом теле страницы в разметке узел `Person` с тем же именем и профилем (`url`); один человек —
-  один `@id`: у того же имени на языке страницы и у того же профиля на любой локали `@id` один
-- `BreadcrumbList` — у страницы шаблона карты с `breadcrumbs: true` и только с глубины 2 (норма базы
-  SG-NAV-02; `breadcrumbsOn`, `shared/strategy`): у страницы первого уровня крошек нет. Крошки — секция
-  `breadcrumbs` плана такой страницы (её наличие по карте и ступени — родители страницы по карте сверяет
-  тест страниц; подписи — copy deck, текущая ступень — сама страница или запись) и один проп оболочки
-  `crumbs` (пропсы блока `breadcrumbs`): из него оболочка печатает и видимые крошки
-  (`widgets/breadcrumbs`, перед `<main>`), и `BreadcrumbList` в `<head>`; `seo:check` проверяет форму блока (позиции с 1, абсолютные `item` у предков, последняя
-  крошка — текущая страница) и что он совпадает с видимыми крошками — `<nav>` с `<ol>`, где
-  последний пункт — текущая страница с `aria-current="page"` (паттерн WAI-ARIA Breadcrumb;
-  оглавление и нумерованная пагинация — пункты без слов — в `<nav><ol>` не крошки): есть одно —
-  есть и другое, имена и адреса по порядку
-- Фабрики `shared/seo/json-ld.ts` возвращают типизированные литералы; `json-ld.test.ts` сверяет
-  выход каждой фабрики полным объектом и схемой Zod своего типа (`JsonLdSchema` из
-  `shared/lib/testing`: абсолютные URL, обязательные свойства, даты и время, ничего лишнего; в
-  прод-модуле схем нет), а `seo:check` — типы на реальном HTML. Размечается только видимое на
-  странице: `dateModified` — при `updatedDate`, `image` — при обложке: кадры её мастера 16:9, 4:3 и
-  1:1 (`articleImagesOf`), пропорции, которые просит выдача Google. «Разметка = видимое»
-  держит `seo:check` на каждой странице: `headline` = видимый h1, `name` узла страницы (типы
-  `WEB_PAGE_TYPES` политики: `AboutPage`, `ContactPage`, `CollectionPage`, `ProfilePage`) = `<title>` —
-  имя страницы, как его ставит страница, заголовок её меты, `datePublished`/`dateModified`
-  и `article:*_time` — `datetime` видимого `<time>`, `image` — кадры 16:9, 4:3 и 1:1 мастера `og:image`
-  (файлы сборки), `mainEntityOfPage` =
-  canonical, `inLanguage` = язык страницы; у `Organization`/`LocalBusiness` имя, юрлицо, адрес и
-  почта видны в тексте, телефон — ссылкой `tel:` с тем же номером, и так — каждое значение списка
-  (разные значения одного вида фабрики печатают списком: две почты, два телефона, два адреса).
-  Видимое — без поддеревьев под
-  атрибутом `hidden` и под `aria-hidden="true"`: текст, которого человек не видит, разметку не
-  подтверждает. Текст обеих сторон сравнивается в
-  одной нормализации (`decode` и `normalizeSpace`, `scripts/lib/html.mjs`): сущности разметки
-  (`&nbsp;`, `&laquo;`, числовые) раскодированы, неразрывный пробел типографики («+64 %», «ООО
-  «Пример»») равен обычному
+- Печатается только в `<head>` через `<JsonLdScript>` (в `<body>` нет ни одного `<script>`,
+  микроданные `itemscope`/`itemprop` запрещены). Набор типов страницы строго равен
+  `seo.structured_data` её плана в границах `head-kit` для `page.page_type` (`pageAt`,
+  `headKitTypes` в `shared/strategy/contract.ts`; `FAQPage`, `HowTo`, `SearchAction` не
+  используются; у страниц без плана JSON-LD нет).
+- **Единая организация**: узлы `Organization`/`LocalBusiness` (`ORG_TYPES`) и все ссылки на неё вне
+  ролей третьих лиц (`FOREIGN_ORG_ROLES`: `worksFor`, `memberOf`, `affiliation`, `sponsor`,
+  `funder`) обязаны иметь `@id` `<origin>/#org` и единое имя `SITE_NAME` (`legalName` — оператор
+  плана; `WebSite` — `<origin>/#website`). Контакты, реквизиты, часы и координаты собираются из
+  `machine` фактов страницы по `fields_from_facts` (`LocalBusiness` требует факт адреса и совпадение
+  каналов `tel:`/`mailto:`).
+- **Авторы и крошки**: автор записи из `entities/author` получает единый `@id`
+  `<origin>/#author-<id>`, видимую ссылку `rel="author"` на профиль и совпадающий узел `Person` (без
+  автора в записи указывается организация). `BreadcrumbList` строится с глубины ≥ 2 при
+  `breadcrumbs: true` в карте (`breadcrumbsOn`) из того же пропа `crumbs`, что и видимый
+  `<nav><ol>` с `aria-current="page"` на последнем пункте.
+- **Разметка = видимое**: фабрики `shared/seo/json-ld.ts` покрыты Zod-схемами `JsonLdSchema`
+  (`shared/lib/testing`), а `seo:check` сверяет JSON-LD с видимым HTML (исключая `hidden` и
+  `aria-hidden="true"`, в нормализации `decode` + `normalizeSpace`): `headline` = `h1`, `name` узла
+  `WEB_PAGE_TYPES` = `<title>`, даты (только у записей коллекций) = `<time datetime>`, `image`
+  статьи = сборочные кадры 16:9, 4:3 и 1:1 (`articleImagesOf`), NAP организации = текст и ссылки
+  страницы.
 
-## robots.txt, sitemap.xml, фиды, IndexNow
+## `robots.txt`, `sitemap.xml`, фиды и IndexNow
 
-- `robots.txt` на проде (`ROBOTS_POLICY=index`): `User-agent: *` / `Allow: /` + абсолютная
-  `Sitemap:`; отдельные `noindex`-страницы (404, подтверждение заявки) в нём не закрываются — иначе
-  мета не будет прочитана. `ROBOTS_POLICY=noindex` — контур staging целиком: `User-agent: *` / `Disallow: /` без
-  Sitemap; реальный замок staging — Traefik `basicAuth`, `Disallow: /` и `X-Robots-Tag` — второй и
-  третий контуры. `Host`/`Crawl-delay` не выводятся
-- `Clean-param` — строка прод-`robots.txt` вне групп (директива межсекционная, читает её только
-  Яндекс; Google склеивает адреса с параметрами по canonical): служебные параметры адреса
-  `CLEAN_PARAMS` (`shared/config/site.ts`) — метки кликов рекламы `yclid`, `gclid`, `fbclid`,
-  `_openstat` (метка Openstat в Директе; `openstat` — имя из нормы базы) и параметры проекта
-  (сессия, `ref`). `utm_*`, `ysclid`, `yrclid` Яндекс
-  срезает сам; в staging строки нет. Правило параметров живёт в коде, «Настройка GET-параметров»
-  Вебмастера — сверка: параметр, который нашёл робот, дописывается в `CLEAN_PARAMS`
-- Политика ИИ-ботов — поле сборки `AI_BOTS_POLICY` (`shared/config/site.ts`), не env: решение
-  ревьюится в git, одно на все среды и доходит до `<head>` prerendered-страниц. `allow-all`
-  (умолчание) — именных групп нет; `allow-search-deny-training` и `deny-all` — одна именная группа
-  с `Disallow: /` между `*` и `Sitemap:`; у `deny-all` — ещё мета `bingbot noarchive` и `applebot
-  nosnippet` в `<head>` индексируемых страниц. Группа `*` открыта при любой политике: классический
-  поиск не закрывает ни одна. Токены группы и мета — из `policies` реестра
-  `shared/seo/crawlers.yaml`: это копия файла базы strategy
-  (`kb/site/07-seo-geo-performance-analytics/crawlers.yaml`) байт в байт — норма у владельца,
-  правится заменой файла, руками список ботов не пишется. Версия копии закреплена: sha256 файла —
-  `CRAWLERS_SHA256` политики сборки, правка копии без смены хеша валит `pnpm test`
-- `sitemap.xml` — файл сборки: его пишет интеграция `sitemap-from-build` (`astro.config.ts`,
-  `scripts/lib/sitemap.mjs`) по страницам `dist/client`, когда они собраны. В карте ровно
-  индексируемые страницы — те, что без `noindex`: адрес — canonical страницы, `lastmod` — дата
-  последнего изменения записи (`updatedDate`, без правки — `pubDate`), у страницы вне коллекций его
-  нет. Норма одна: дата страницы — её `article:*_time` (`pageDateOf`, `scripts/lib/sitemap.mjs`), ею
-  датирует генератор, а `seo:check` держит даты страницы (`article:*_time`, `datePublished` и
-  `dateModified` разметки) только у записи коллекции и равными её источнику. Списка страниц нет: новая страница
-  попадает в карту сама, закрытая `noindex` — сама выпадает; адрес из `redirects.yaml` не может быть
-  живым маршрутом (держит `check:content`), поэтому в карте его нет. `changefreq`/`priority` нет;
-  > 50 000 URL — `buildSitemap` бросает, сборка падает: нужен sitemap index с шардами; hreflang в
-  карте не дублируется. `@astrojs/sitemap` не подключается: `lastmod` у него не из дат записи,
-  отбор страниц — `filter`, а не `noindex` самой страницы, карта — шардами `sitemap-index.xml`. В
-  `astro dev` карты нет
-- `[...locale]/rss.xml` — prerendered-эндпоинт, фид на каждой локали блога в карте (`/rss.xml`,
-  `/<lang>/rss.xml`): `@astrojs/rss` через `buildFeed`, анонс + ссылка, ≤ 20 записей, `atom:link rel="self"`,
-  `language`, абсолютные `link`/`guid`; черновиков нет
-- Карта и фиды несут плейсхолдер origin и штампуются при старте контейнера вместе со страницами
-  (`docker/stamp.mjs` берёт `*.xml`); отдаёт их статик-хендлер, как страницы: `public, max-age=0` +
-  ETag, без `X-Robots-Tag` в прод-профиле
-- `/<INDEXNOW_KEY>.txt` (`pages/[key].txt.ts`): тело — ключ. Параметризованный маршрут
-  перехватывает весь корневой `*.txt` (кроме `robots.txt`): пустой ключ или чужое имя — 404
-  `text/plain`, не `404.astro`; ключ в HTML не печатается. Отправка — `pnpm indexnow` после
-  выката (`scripts/indexnow.mjs`, шаг `/release`): ключ сверяется с живым файлом, уходят только
-  адреса, которые изменил релиз, — новые, изменённые (`lastmod` записи) и удалённые против карты,
-  снятой до выката; по умолчанию — сухой прогон. Файл карты «до» без адресов (страница ошибки,
-  другой формат) и ответ приёмника не 2xx — отказ с кодом 1. Страница вне коллекций даты не несёт:
-  её правку скрипт не видит
-- `robots.txt` и ключ — `prerender = false`: их содержимое зависит от env контейнера
-  (`ROBOTS_POLICY`, `INDEXNOW_KEY`). У обоих явный `Cache-Control` (300 с; 404 ключа — `no-cache`) и
-  `X-Robots-Tag: noindex` на каждом ответе (это не страницы выдачи); строки — в карте
-  `docs/reference/rendering.md`
+- **`robots.txt`** (`prerender = false`, `Cache-Control: public, max-age=300`,
+  `X-Robots-Tag: noindex`): в проде открывает `User-agent: *` / `Allow: /` (отдельные
+  `noindex`-страницы в `robots.txt` не закрываются), печатает межсекционный `Clean-param` для Яндекса
+  из `CLEAN_PARAMS` и абсолютный `Sitemap:`. Именные группы ИИ-ботов (`allow-all`,
+  `allow-search-deny-training`, `deny-all` + мета `bingbot noarchive` / `applebot nosnippet`)
+  формируются из неизменной копии `shared/seo/crawlers.yaml`, закреплённой хешем `CRAWLERS_SHA256`.
+- **`sitemap.xml` и `rss.xml`**: сборочные файлы со штампуемым плейсхолдером origin. Карту генерирует
+  интеграция `sitemap-from-build` (`scripts/lib/sitemap.mjs`) строго по страницам `dist/client` без
+  `noindex` (`lastmod` ставится только у записей коллекций через `pageDateOf`, лимит 50 000 URL;
+  `@astrojs/sitemap` не используется). Фиды `[...locale]/rss.xml` строятся через `buildFeed` (≤ 20
+  записей локали без черновиков).
+- **IndexNow**: on-demand маршрут `src/pages/[key].txt.ts` отдаёт `INDEXNOW_KEY` (пустой ключ или
+  чужой `/*.txt`, включая `/llms.txt`, — `404 text/plain`). После выкатки `pnpm indexnow` сверяет
+  живой ключ и отправляет дифф URL относительно предыдущей карты сайта (шаг `/release`).
 
 ## Гейты
 
-- `pnpm seo:check` (после `build`, внутри `pnpm check`): по `dist/client` — один `<title>` и
-  `<h1>`, description с непустым `content`, self-canonical, `lang` и `og:locale` по локали пути (локали
-  проверяемого проекта — его политика сборки), OG с
-  существующей картинкой — превью ссылки по норме (`OG_IMAGE`: 1200×630, JPEG или PNG, до 300 КБ),
-  уникальность title/description, иконка сайта (первая — PNG от 48 px с
-  файлом того же размера, на главных обязательна); hreflang — полный взаимный набор у
-  каждой пары переводов (главные, списки и индексируемые теги под префиксами локалей; записи — twin по
-  `translationKey` из frontmatter, реестр коллекций `scripts/lib/content.mjs`) и ни одной ссылки
-  на отсутствующую страницу; JSON-LD (любой блок этого типа; типы — ровно план страницы, без плана —
-  ни одного, план — в границах head-kit своего типа страницы, форма `BreadcrumbList`, разметка =
-  видимое без скрытых поддеревьев (картинка статьи —
-  кадры 16:9, 4:3 и 1:1 мастера превью, имя узла страницы — `<title>`), одна организация —
-  `@id` узлов и ссылок, типы узла — `ORG_TYPES`, одно имя, свою узнаёт роль узла, чужая — только в
-  ролях `FOREIGN_ORG_ROLES` и внутри чужой,
-  автор-человек — свой `@id`, подписан на странице, подпись — его `Person`, одно имя на локали, один
-  `@id` у человека), микроданных нет; карта сайта `sitemap.xml` — ровно индексируемые
-  страницы сборки своим self-canonical, `lastmod` — дата последнего изменения записи из frontmatter
-  (правка, без неё — публикация), у остальных страниц его нет; даты страницы — только у записи
-  коллекции и по её источнику;
-  мета — copy deck страницы (у записи — frontmatter), тексты превью ссылки — copy deck или заголовок и
-  описание, сниппет в бюджетах и не общий, `noindex` только у `NOINDEX_ROUTES` и у тегов ниже порога записей (от
-  порога тег индексируется), canonical на плейсхолдере
-  origin и ни плейсхолдера в `<body>`, исполняемый код (`<script>`, обработчики `on*=`,
-  `javascript:`) — острова реестра `ISLANDS` на своих страницах и в бюджете, ресурсов с чужих
-  origin и data:-адресов нет (и в `style`, и в CSS сборки: CSP их не пропускает), og:image и
-  hreflang — на своём origin, у картинок и роликов размеры, картинка над h1 — не lazy и с
-  `fetchpriority="high"`, фолбэк `<picture>` — не PNG-производная мастера, источник `<source media>`
-  другой пропорции — со своими размерами, и он достижим, у ролика — постер, по кнопке — `preload`
-  `none` или `metadata`, с автозапуском — `loading="lazy"`, `preload="none"` и источники под условием
-  движения, над h1 — ещё и preload постера с `fetchpriority="high"`, у `@font-face` —
-  `font-display` swap/fallback/optional, и он только от Fonts API по списку шрифтов (семейство списка в
-  `<style>` страницы; в CSS сборки — нет), preload шрифтов — не больше двух;
-  страниц черновиков нет; сборка против источника — страница у каждой опубликованной записи и
-  prerendered-маршрута `src/pages` (маршрута локалей `[...locale]` — хоть на одной локали: сегмент локали — ни одного
-  или код локали проверяемого проекта), hreflang только у страниц сверенных пар. Сам скрипт под
-  гейтом: фикстура `.gate-fixtures/seo` обязана давать ровно нарушения из `expected.json`
-  (`pnpm check:gate`)
-- unit `shared/seo/*.test.ts` (urls, robots, ai-bots, sitemap, rss, json-ld со схемой) и Container
-  API (`seo-head`, `json-ld.astro`, `widgets/breadcrumbs`); генератор карты на временном каталоге
-  страниц — `shared/seo/sitemap.server.test.ts`; маршруты `robots.txt` (прод, staging, политика
-  ИИ-ботов) и ключ — `src/pages/_tests/endpoints.server.test.ts`, фиды — `blog.astro.test.ts`.
-  `robots.test.ts` — матрица доступа «политика × бот реестра» по RFC 9309: доступ каждого бота —
-  как в политике базы, а ожидания независимы от печатаемой группы — классический поиск открыт
-  всегда, обучающие боты (`bots[].purpose`) закрыты во втором и третьем режимах, поисковые
-  ИИ-боты — в третьем
-- HTTP-набор `e2e/http/` (`pnpm test:http`, шаг `pnpm check`) на prod-сервере из сборки: каждая
-  страница — тот же HTML под `User-Agent: Googlebot`; шаблон каждой страницы, каждый on-demand
-  маршрут, карта, фиды, адрес без страницы, адреса `redirects.yaml` и ответы обёртки на форму адреса
-  (301 и 404) — под UA каждого бота реестра, который ходит в сеть (поиск,
-  загрузки по запросу человека, обучение, реклама, превью), ответ тот же, что браузеру: статус, тело
-  и все заголовки, кроме `Date` и `X-Request-Id` (сервер не ветвится по User-Agent: кого пускать,
-  решает `robots.txt`); `/llms.txt` — 404 `text/plain`;
-  canonical на runtime origin, в `<body>`
-  нет своего origin, нет `X-Robots-Tag` в прод-профиле, а в staging он на каждом ответе (страницы
-  сборки, карта и фиды, ассет, `public/*`, on-demand, 404, адреса `redirects.yaml`, ответы обёртки
-  на форму адреса и её отказ); HTML on-demand маршрута —
-  только с `noindex` (мета или заголовок), его скрипты — острова политики; у адреса одна форма —
-  неканоническая (слеш, `//`, `/index.html`, точки, проценты) и адрес `redirects.yaml` в любой
-  форме отвечают одним 301 сразу на конечный адрес, `%2F` и заглавные своего адреса — 404; `robots.txt` (прод —
-  со строкой `Clean-param`, staging — без неё), проштампованные карта (ровно индексируемые страницы `dist/client`, все 200, `lastmod` у
-  каждой записи) и фиды, ключ IndexNow; размер HTML
-  < 300 КБ. Парсер `<head>` и `decode` сущностей один — `scripts/lib/html.mjs` (он же в
-  `seo:check` и `check:links`)
-- `pnpm geo:probe <origin>` — шаг `/seo-audit`, вне гейта (Python соседа и сеть): утилита базы
-  strategy `geo_probe.py --ua-probe` по шаблонам страниц сборки с реестром ботов сайта; флаги B и S
-  её таблицы `head-kit.yaml#checks` — «чинить», кроме тех, что даёт решение сайта: страница закрыта
-  сборкой; при `deny-all` — закрытые ИИ-боты и ровно те мета, что политика ставит по реестру
-  (`nosnippet` всем роботам или заголовком — «чинить»). Разбор флагов — `scripts/lib/geo-flags.mjs`
-  под unit-тестом `shared/seo/geo-flags.test.ts`; заодно копия реестра сверяется с файлом базы. На
-  живом домене проба видит edge: бан бота по UA, заглушку антибота, сертификат. Соседа нет — строка
-  пропуска
-- Перед релизом вручную: Rich Results Test, validator.schema.org, валидатор Яндекса
-  (`webmaster.yandex.ru/site/tools/microtest/`)
+- **`pnpm seo:check`** (после `build` в `pnpm check`): проверяет все перечисленные инварианты на
+  собранном `dist/client` и `dist/server` (включая отсутствие `sharp` в серверном бандле, изоляцию
+  `virtual:strategy/<id>` и точное совпадение импортов рантайма с `dependencies`); сам скрипт
+  защищён негативной фикстурой `.gate-fixtures/seo` в `pnpm check:gate`.
+- **Unit и Container API**: `shared/seo/*.test.ts` (включая RFC 9309 матрицу «политика × бот»),
+  `endpoints.server.test.ts`, `pages.astro.test.ts`, `blog.astro.test.ts`.
+- **HTTP-набор `pnpm test:http`** (`e2e/http/`, в `pnpm check`): проверяет прод- и staging-профили на
+  запущенном сервере, штамповку origin, нормализацию URL и идентичность ответа сервера под UA всех
+  ботов `crawlers.yaml`.
+- **После выкатки**: `pnpm geo:probe <origin>` в `/seo-audit` (`geo_probe.py --ua-probe` соседней
+  `strategy` с разбором флагов в `scripts/lib/geo-flags.mjs`) и ручная сверка в Rich Results Test,
+  Schema Markup Validator и микроразметке Яндекса перед релизом.

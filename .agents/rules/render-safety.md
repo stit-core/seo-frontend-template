@@ -1,0 +1,1 @@
+../../.claude/rules/render-safety.md

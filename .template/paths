@@ -1,13 +1,36 @@
-# Пути шаблона: pnpm template:update переносит в форк их изменения между тегами шаблона. Строка — путь
-# (файл или каталог) или :(exclude)<путь>. Остальное в репо — страницы, коллекции, форма и данные форка
-# (strategy/, content/, public/, README): правки шаблона там тег называет в разделах «Безопасность» и
-# «Платформа» с путями — форк берёт их тем же переносом (PATHS). pnpm-lock.yaml — не путь: после переноса —
-# pnpm install.
+# Пути обвязки шаблона: pnpm template:update переносит в форк их изменения между тегами шаблона
+# трёхсторонним слиянием (git apply -3, скилл /upgrade).
+# Проектные данные и страницы форка (strategy/, src/entities/, маршруты и композиции страниц форка,
+# content/, public/, README.md, docs/stack/<kind>.md, src/app/styles/{tokens.css,fonts.ts},
+# src/shared/config/site.ts, .claude/plans/, .claude/skills/stack-deep-dive/state/) и одноразовые
+# файлы онбординга (docs/getting-started.md, скиллы init-service и de-template) сюда не входят и в
+# развёрнутом форке не затираются и не воскрешаются.
+# Правки шаблона вне этих путей тег называет в разделах «Безопасность» и «Платформа» (PATHS='…').
+# pnpm-lock.yaml — не путь шаблона: после переноса выполняется pnpm install.
 .template
 CLAUDE.md
-.claude
-:(exclude).claude/plans
-:(exclude).claude/skills/stack-deep-dive/state
+AGENTS.md
+.claude/hooks
+.claude/rules
+.claude/settings.json
+.claude/skills/content
+.claude/skills/plan
+.claude/skills/release
+.claude/skills/scaffold
+.claude/skills/seo-audit
+.claude/skills/smartdev
+.claude/skills/stack-deep-dive/SKILL.md
+.claude/skills/stack-deep-dive/references
+.claude/skills/upgrade
+.agents/rules
+.agents/skills/content
+.agents/skills/plan
+.agents/skills/release
+.agents/skills/scaffold
+.agents/skills/seo-audit
+.agents/skills/smartdev
+.agents/skills/stack-deep-dive
+.agents/skills/upgrade
 scripts
 .gate-fixtures
 e2e
@@ -15,6 +38,7 @@ docker
 .dockerignore
 .env.example
 .gitignore
+.gitleaks.toml
 .nvmrc
 .commitlintrc.cjs
 .prettierignore
@@ -31,15 +55,29 @@ tsconfig.json
 vitest.config.ts
 docs/README.md
 docs/contributing.md
-docs/getting-started.md
 docs/reference
 docs/stack/README.md
 docs/stack/_templates
-src/app
-:(exclude)src/app/styles/tokens.css
-:(exclude)src/app/styles/fonts.ts
-src/shared
-:(exclude)src/shared/config/site.ts
+src/app/analytics
+src/app/layouts
+src/app/middleware
+src/app/styles/fonts.test.ts
+src/app/styles/index.css
+src/app/styles/index.server.test.ts
+src/shared/antispam
+src/shared/config/index.ts
+src/shared/config/islands.test.ts
+src/shared/config/islands.ts
+src/shared/config/runtime.server.test.ts
+src/shared/config/runtime.test.ts
+src/shared/config/runtime.ts
+src/shared/i18n
+src/shared/lib
+src/shared/observability
+src/shared/redirects
+src/shared/seo
+src/shared/strategy
+src/shared/ui
 src/widgets
 src/features/lead-form
 src/features/preferences

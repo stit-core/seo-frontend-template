@@ -1,88 +1,38 @@
 ---
-description: env Node-процесса, SITE_URL и плейсхолдер origin, что из env попадает в HTML, секреты. Активируется при правке .env*, shared/config, docker/, astro.config.ts.
+description: env Node-процесса, штамповка SITE_URL из плейсхолдера origin, разделение runtime env и публичных идентификаторов site.ts, защита секретов и логов.
 paths: [".env*", "src/shared/config/**", "docker/**", "astro.config.ts", "e2e/playwright.config.ts", "e2e/serve.mjs"]
 ---
 
-# env и секреты
+# Окружение и секреты (`env-local`)
 
-## Только runtime
+## Только runtime-конфигурация
 
-Всё, что меняется между средами, — env Node-процесса контейнера; читается через
-`getRuntimeConfig()` (`shared/config`, Zod по `process.env`, один разбор на набор значений —
-запрос получает готовый объект). `import.meta.env`/`VITE_*` для среды не используется: сборка
-среды не знает. Пустое значение ключа равносильно незаданному — берётся дефолт; значение вне
-формата — отказ старта. `import.meta.env.DEV` — признак `astro dev` (черновики контента), не
-конфигурация среды.
+- Все параметры среды читаются в Node-процессе через `getRuntimeConfig()` (`shared/config/runtime.ts`,
+  Zod-схема по `process.env`, пустая строка равна дефолту, невалидный формат роняет старт).
+  `import.meta.env.*` / `VITE_*` для конфигурации сред запрещены ESLint (разрешён только
+  `import.meta.env.DEV` для черновиков в `astro dev`).
+- Каждый новый runtime-ключ синхронно вносится в три места: `src/shared/config/runtime.ts`,
+  `.env.example` и таблицу `docs/reference/deployment.md`.
 
-Новый ключ — три места: Zod-схема `src/shared/config/runtime.ts`, строка в `.env.example`,
-строка в таблице `docs/reference/deployment.md`.
+## `SITE_URL` и штамповка одного образа
 
-На prerender `getRuntimeConfig()` видит значения **сборки**; на on-demand
-(`prerender = false`) и в middleware — живой `process.env`.
+- Сборка печёт плейсхолдер `https://__site_origin__` (`astro.config.ts`, без предсжатия HTML в
+  `.br`/`.gz`). При старте контейнера `docker/entrypoint.sh` вызывает `docker/stamp.mjs`: валидирует
+  весь env через `loadServerConfig` (`dist/server/runtime-config.mjs`), заменяет плейсхолдер на
+  `SITE_URL` строковой операцией (без `sed`/RegExp) во всех `dist/client/**/*.{html,xml,txt}`,
+  восстанавливает исходный `mtime` файлов сборки и проверяет отсутствие остатков плейсхолдера.
+- Контейнер обязан иметь право записи в `/app/dist/client` (без `read_only: true` и пустого bind-тома).
+- `SITE_URL` — строго origin (`http(s)://host[:port]` в нижнем регистре, IDN в punycode, без пути,
+  query, userinfo и пробелов). Без валидного `SITE_URL` ни `stamp.mjs`, ни `docker/server.mjs` не
+  стартуют. Абсолютные URL строятся только через `absoluteUrl()` (`shared/seo`), не через `Astro.site`.
 
-## `SITE_URL` и плейсхолдер
+## Что попадает в HTML и где живут секреты
 
-- Сборка печёт `site: 'https://__site_origin__'` (`astro.config.ts`, при пустом или
-  незаданном `SITE_URL`); `docker/entrypoint.sh` при старте запускает `docker/stamp.mjs`: он
-  заменяет плейсхолдер на `SITE_URL` строкой (не `sed` и не регулярным выражением — данные из
-  env не исполняются) в тех `dist/client/**/*.{html,xml,txt}`, где он есть, возвращает файлу
-  mtime сборки (`Last-Modified` и ETag не меняются от рестарта) и падает, если плейсхолдер
-  остался в любом файле `dist/client` (`DIST_DIR` — тот же скрипт для копии сборки в e2e,
-  `e2e/serve.mjs`). `dist/server` не штампуется: on-demand маршруты берут origin из runtime
-  `SITE_URL`
-- Штамповка пишет в `/app/dist/client` образа — сервис без `read_only: true`, без `user:` и
-  без тома на этом пути; без `index.html` в `dist/client` (пустой bind) и при записи без прав
-  процесс не стартует — строка `[entrypoint]` с причиной
-- `SITE_URL` — ровно origin: схема `http(s)`, хост в нижнем регистре из непустых меток (IDN —
-  punycode) и порт 1–65535; путь, query, userinfo, пробелы и спецсимволы — отказ. Правило одно — поле схемы
-  `shared/config/runtime.ts`
-- Рантайм **не стартует**, если env не проходит схему (значение вне формата — сообщение с
-  ключом и правилом, без значения; свободные строки канала формы и DSN проверяет их потребитель,
-  имя ключа с опечаткой — просто незаданный ключ), без `SITE_URL` или с плейсхолдером: `docker/stamp.mjs` и
-  `docker/server.mjs` проверяют env целиком (`loadServerConfig`; модуль схемы сборка кладёт
-  отдельным файлом `dist/server/runtime-config.mjs`) — до записи файлов и до загрузки
-  приложения
-- HTML на сборке не предсжимать — плейсхолдер уедет внутрь `.br`/`.gz`
-- Абсолютные URL — только в `<head>`, JSON-LD, фидах, sitemap; в теле — корневые
-  относительные
-- `Astro.site` и `astro:i18n` для абсолютных URL не годятся (build-time origin) —
-  только runtime `SITE_URL`
-- Все файлы с литералом плейсхолдера сверяет `shared/config/runtime.server.test.ts`
-
-## Что попадает в HTML
-
-Из env в разметку попадает только origin `SITE_URL` — через `absoluteUrl()` (`shared/seo`):
-плейсхолдер на сборке, который штампует entrypoint, и живое значение на on-demand. Остальное
-env читает серверный код (`.ts`), а не разметка: `getRuntimeConfig()` в `.astro`, `process.env`
-вне `shared/config` и `import.meta.env` (кроме `DEV`) валят ESLint, клиентскому `<script>`
-`@/shared/config` недоступен. Колонка
-«в HTML?» таблицы `docs/reference/deployment.md` — для каждого ключа.
-
-**Публичный per-site идентификатор — не env, а поле `shared/config/site.ts`** (`METRIKA_ID`,
-`SITE_VERIFICATION`): prerendered-страница печатается на
-сборке, образ собирается без env, и runtime-значение до неё не доходит. Пустое значение
-означает «ничего не печатать»; тип поля — `string`, а не литерал пустой строки: с проектным
-значением проверка «задано ли» иначе не компилируется (держит тест типа у потребителя). Проектные
-подставляет `/de-template`. Там же — решение сборки: политика ИИ-ботов `AI_BOTS_POLICY`
-(`robots.txt` и мета `<head>`; rule `seo-invariants`). Секреты — наоборот, только
-env: их читает on-demand код (`api/contact`, наблюдаемость), где `process.env` живой. `INDEXNOW_KEY` в HTML не попадает — файл
-`/<ключ>.txt` (on-demand); `ROBOTS_POLICY` читает `robots.txt`.
-
-## Файлы и секреты
-
-- `.env.example` — закоммичен, описывает runtime env с дефолтами; `.env*` — в `.gitignore`;
-  локальный `.env` читает только `pnpm start`, в образ он не попадает
-- Секреты — только env контейнера (`SMTP_URL`, `FORM_BACKEND_URL`); в логах —
-  без PII, без тел запросов и без тела заявки. Пишет один `log()` (`shared/observability`) с
-  порогом `LOG_LEVEL` — и middleware, и форма (`console` в `src` вне `log.ts` и тестов валит
-  ESLint); Sentry DSN public by design, но пустой по
-  умолчанию — пакет тогда не грузится вовсе
-
-## Что нельзя
-
-- ❌ `import.meta.env.<KEY>` для конфигурации среды (ESLint: из него — только `DEV`)
-- ❌ Логировать `process.env`, cookie, query-строку, тело запроса
-- ❌ Читать `process.env` мимо `shared/config` — в `src` (кроме тестов) это ошибка ESLint
-  `no-restricted-properties`. Исключения — код вне приложения:
-  `astro.config.ts` (build-time плейсхолдер), `docker/*` (обёртка процесса стартует до
-  приложения), `e2e/*` (профили и порты прогона), `scripts/*`
+- Из runtime env в HTML попадает только `SITE_URL` через `absoluteUrl()`. Публичные идентификаторы
+  сборки (`METRIKA_ID`, `SITE_VERIFICATION`, `AI_BOTS_POLICY`, `CLEAN_PARAMS`) задаются полями типа
+  `string` в `src/shared/config/site.ts`, чтобы присутствовать на prerender-сборке без env.
+  `INDEXNOW_KEY` и `ROBOTS_POLICY` читаются только on-demand маршрутами.
+- Файлы `.env*` (кроме `.env.example`) игнорируются git и закрыты в `permissions.deny`; секреты
+  (`SMTP_URL`, `FORM_BACKEND_URL`) передаются только в окружение контейнера.
+- Запрещено читать `process.env` в `src/` мимо `shared/config` и логировать env, PII, cookie, query
+  или тела запросов (в лог пишет только `log()` из `shared/observability`).

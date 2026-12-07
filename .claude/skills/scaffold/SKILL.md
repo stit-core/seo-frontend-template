@@ -1,30 +1,41 @@
 ---
 name: scaffold
-description: Разложить один новый артефакт сайта по канону за один проход — page (страница на языках её строки карты через DocumentLayout), collection (коллекция контента со схемой, запросами и маршрутами), feature, block (блок каталога strategy — секция страницы по плану), route (служебный on-demand маршрут). Источник — stable-запись FSD-карты в соседнем <org>/strategy (docs/projects/<slug>/fsd/<surface>/), у block — каталог блоков и планы в strategy/; src/-пути скилл выводит сам из kind и slug. Применяй, когда в сайт добавляется страница, коллекция, фича, блок или служебный маршрут, и когда /init-service или /de-template доходит до реализации своих слайсов. Правка существующего слайса — прямая правка, не этот скилл.
+description: Разложить один новый артефакт сайта по канону за один проход — page (страница на языках её строки карты через DocumentLayout), collection (коллекция контента со схемой, запросами и маршрутами), feature, block (блок каталога strategy — секция страницы по плану), route (служебный on-demand маршрут). Источник — слой страницы site/<surface>/ (site-map.yaml, plans/<page>.yaml, copy/<page>*.yaml), каталог блоков и манифест ready.yaml из соседнего <org>/strategy в снимке ./strategy/ + платформенные решения docs/stack/*.md. Применяй, когда в сайт добавляется страница, коллекция, фича, блок или служебный маршрут, и когда /init-service или /de-template доходит до реализации своих артефактов. Правка существующего слайса — прямая правка, не этот скилл.
 ---
 
 # Skill: scaffold
 
 Создаёт файлы одного артефакта по канону этого шаблона и оставляет гейт зелёным.
-Не интервьюирует про бизнес — карта слайсов проектируется в `<org>/strategy` (его
-`/fsd-deep-dive`), платформенные решения — в `docs/stack` (`/stack-deep-dive`).
+Не интервьюирует про бизнес — структура страниц, планы секций, тексты и дизайн проектируются в
+`<org>/strategy` (`/design-deep-dive`, слой `docs/projects/<slug>/site/<surface>/` и пакет `design/`
+с `design/<surface>/ready.yaml`) и лежат здесь локальным снимком в `./strategy/`; платформенные
+решения — в `docs/stack` (`/stack-deep-dive`), а FSD применяется внутри `src/` для организации кода.
 
-Резолв карты — поля `project-slug` / `strategy-path` / `surface` в
-`docs/stack/service.md` (дефолт `../strategy`). Готовые скелеты файлов —
+Резолв соседней рабочей копии — поля `project-slug` / `strategy-path` / `surface` в паспорте
+`docs/stack/service.md` (по умолчанию `../strategy`). Готовые скелеты файлов —
 `references/templates.md`.
 
 ## Когда применять
 
 - «/scaffold <kind> <имя>» — `page` · `collection` · `feature` · `block` · `route`
 - «создай страницу услуг», «добавь коллекцию вакансий», «нужен блок отзывов»
-- `/init-service` или `/de-template` чейнит этап «свои слайсы»
+- `/init-service` или `/de-template` передаёт этап сборки страниц, блоков и коллекций
 
 ## Pre-flight
 
-- [ ] Запись есть в FSD-карте (`fsd/<surface>/<kind>.md`) со `status: stable`.
-      Нет соседа или записи — next-step «спроектируй в `<org>/strategy`
-      (`/fsd-deep-dive`)»; выдумывать слайс здесь нельзя. Для `block` — секция плана в
-      `strategy/site/<поверхность>/plans/` ставит блок каталога `strategy/kb/site/04-blocks/blocks.yaml`
+- [ ] Артефакт описан в снимке `./strategy/` (а при работе со `strategy` — готов в
+      `design/<surface>/ready.yaml` со статусом `ready: true`):
+      - `page` (и HTML-`route`): строка в `strategy/site/<поверхность>/site-map.yaml` (у лендинга без
+        карты — `page.url` плана), план `plans/<id>.yaml` и тексты `copy/<id>*.yaml`;
+      - `collection`: запись в `collections[]` файла `site-map.yaml`, решение в
+        `docs/stack/content.md`, план и copy deck шаблона записи;
+      - `block`: секция в `strategy/site/<поверхность>/plans/*.yaml`, ссылающаяся на блок каталога
+        `strategy/kb/site/04-blocks/blocks.yaml`;
+      - `feature` / endpoint-`route`: форма плана (`form.ref`), момент спецификации движения в
+        `design/<surface>/` или маршрут в `docs/stack/{routing,rendering,api}.md`.
+      Нет артефакта в слое страницы — направь спроектировать его в `<org>/strategy`
+      (`/design-deep-dive`) и обновить снимок `./strategy/`; выдумывать страницу или блок на лету
+      нельзя.
 - [ ] Имя в kebab-case, не конфликтует с существующим
 - [ ] Для `page`/`route` — решён режим рендера в `docs/stack/rendering.md`
 

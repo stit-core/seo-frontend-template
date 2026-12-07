@@ -12,6 +12,7 @@
 #   pnpm template:update --status             строка версии обвязки (без сети)
 #   pnpm template:update --remote             теги remote template (git ls-remote, без записи): exit 0 — новее
 #                                             версии форка нет, 1 — есть или remote нет, 2 — не ответил
+#   pnpm template:update --annotation <тег>   проверить формат разделов аннотации тега выпуска
 #
 # Теги шаблона — vX.Y.Z, а в форке vX.Y.Z — его релизы: перенос кладёт теги шаблона в своё пространство ссылок
 # refs/template/*, их не уносит git push --tags форка и не встречает его релиз. Теги — из remote `template`
@@ -36,14 +37,58 @@ process.exit(isCanonical(process.cwd()) ? 0 : 1)' "$here/lib/template.mjs" 2>/de
 }
 # glob P — путь для --exclude git apply: скобки маршрутов ([key].txt.ts) он читает как шаблон имени.
 glob() { sed 's/[][*?]/[&]/g' <<<"$1"; }
-# Разделы аннотации тега шаблона; пункты кода форка — в двух из них.
-sections='Breaking|Гейт|Безопасность|Обвязка|Платформа|Как обновиться' fork='Безопасность|Платформа'
+# Разделы аннотации тега шаблона (docs/contributing.md § Версия обвязки); пункты кода форка — в двух из них.
+sections='Breaking|Гейт|Безопасность|Обвязка|Платформа|Эталон|Как обновиться' fork='Безопасность|Платформа'
 # message REF — аннотация тега без подписи: подпись отделяет сам git (contents:signature).
 message() {
     local all sig
     all=$(git for-each-ref --format='%(contents)' "$1") sig=$(git for-each-ref --format='%(contents:signature)' "$1")
     printf '%s\n' "${all%"$sig"}"
 }
+
+if [ "${1:-}" = "--annotation" ]; then
+    target=${2:-}
+    [ -n "$target" ] || fail "укажи тег: --annotation vX.Y.Z"
+    ref=""
+    for candidate in "refs/tags/$target" "refs/template/$target" "$target"; do
+        if git rev-parse -q --verify "$candidate^{tag}" >/dev/null 2>&1; then
+            obj=$(git rev-parse "$candidate^{tag}")
+            ref=$(git for-each-ref --count=1 --points-at="$obj" --format='%(refname)' refs/tags/ refs/template/)
+            [ -n "$ref" ] && break
+        fi
+    done
+    [ -n "$ref" ] || fail "$target — не аннотированный тег в refs/tags или refs/template"
+    bad=$(message "$ref" | awk -v s="$sections" '
+        function bad(why) { print "  " NR ": " $0 " — " why }
+        NR == 1 { next }
+        /^[ \t]*$/ { open = 0; next }
+        $0 ~ ("^(" s "):[ \t]*$") { open = 1; started = 1; section = 1; next }
+        !open {
+            open = 1; section = started; started = 1
+            if (section) { bad("абзац не со строки раздела"); next }
+            if (/^([ \t]|- |[0-9]+\. )/) { bad("вступление не с прозы"); next }
+        }
+        /^([ \t]|- )/ {
+            name = $0; sub(/^[ \t]*(- )?[#*_ \t]*/, "", name); sub(/[#*_ \t]*((:|;|\.|：)[#*_ \t]*)?\r?$/, "", name)
+            if (name ~ ("^(" s ")$")) { bad("имя раздела с отступом или маркером"); next }
+        }
+        /^([ \t]|- |[0-9]+\. )/ { next }
+        section { bad("в разделе — не пункт, не шаг и не продолжение с отступом"); next }
+        { line = $0; sub(/[ \t]+$/, "", line) }
+        line ~ ("^[#*_ \t]*(" s ")[#*_ \t]*(:|;|\\.|：|$)") || (line ~ /(:|：)$/ && split(line, w) <= 3) {
+            bad("похоже на заголовок раздела")
+        }')
+    [ -n "$bad" ] || exit 0
+    echo "аннотация не в том виде, который читает перенос, — пункты раздела он не увидит:"
+    echo "$bad"
+    echo "образец (docs/contributing.md § Версия обвязки): строка тега, вступление прозой, дальше абзацы разделов —"
+    echo "строка без отступа, ровно одна из"
+    echo "  ${sections//|/: · }:"
+    echo "а под ней пункты «- …», шаги «1. …» и продолжения с отступом до пустой строки:"
+    echo "  Безопасность:"
+    echo "  - <фикс вне путей шаблона: что чинит и чем грозит без него> → PATHS='<пути>'"
+    exit 1
+fi
 
 if [ "${1:-}" = "--status" ]; then
     v=$(version) l=$(latest)
@@ -100,7 +145,7 @@ for arg; do
     FROM=*) FROM=${arg#FROM=} ;;
     PATHS=*) PATHS=${arg#PATHS=} ;;
     --) ;;
-    *) fail "$arg — не TO=, FROM=, PATHS=, --status или --remote" ;;
+    *) fail "$arg — не TO=, FROM=, PATHS=, --status, --remote или --annotation" ;;
     esac
 done
 v=$(version)

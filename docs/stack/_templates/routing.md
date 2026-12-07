@@ -31,7 +31,8 @@ status: draft
 
 ## Карта страниц
 
-Перечень — из `pages.md` FSD-карты поверхности (`<strategy-path>/docs/projects/<slug>/fsd/<surface>/`).
+Перечень — из `site-map.yaml` слоя страницы (`<strategy-path>/docs/projects/<slug>/site/<surface>/site-map.yaml`;
+у лендинга без карты — `page.url` планов `plans/*.yaml`).
 Режим и заголовки кеша каждой строки — в `rendering.md`; здесь только адреса и происхождение.
 
 | путь | происхождение | локали |

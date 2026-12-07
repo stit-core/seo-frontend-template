@@ -18,7 +18,7 @@ stable-артефакта сверяет `pnpm check:stack`.
 
 **Cross-kind**: `infra-svc` → `make bump SVC=<…>` в handoff `/release`; канонический хост
 из `Домены` → `seo.md § Идентичность` и `SITE_URL`; `project-slug`/`strategy-path`/`surface`
-— резолв FSD-карты для `/scaffold` и `/de-template`.
+— резолв слоя страницы `site/<surface>/` и пакета дизайна `design/` для `/scaffold` и `/de-template`.
 
 **Anti-patterns**: имя пакета осталось `@stit/seo-frontend-template`; теги `:latest`/`:edge`;
 два «канонических» хоста.
@@ -69,7 +69,7 @@ stable-артефакта сверяет `pnpm check:stack`.
 `content/redirects.yaml`, подписи навигации в `src/shared/i18n/dict.ts`; карту сайта пишет сборка
 по страницам `dist/client`.
 
-**Cross-kind**: каждая строка `pages.md` FSD-карты — строка здесь; каждая строка отсюда —
+**Cross-kind**: каждая страница `site-map.yaml` (у лендинга без карты — `plans/*.yaml`) — строка здесь; каждая строка отсюда —
 режим в `rendering.md`.
 
 **Anti-patterns**: хвостовой слеш в ссылках и в `to` редиректа; цепочка редиректов

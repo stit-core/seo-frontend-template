@@ -7,7 +7,6 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs'
-import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import type * as Astro from 'astro'
@@ -44,7 +43,11 @@ const { build } = (await import(
 let root = ''
 let html = ''
 beforeAll(async () => {
-  root = mkdtempSync(join(tmpdir(), 'island-file-'))
+  // На той же ФС, что и репо: Astro переносит ассеты из .astro/.prerender через rename
+  // (при /tmp на другой ФС или tmpfs это даёт EXDEV).
+  const scratch = join(repo, '.vitest')
+  mkdirSync(scratch, { recursive: true })
+  root = mkdtempSync(join(scratch, 'island-file-'))
   // Зависимости — сайта: мини-проект собирается его Astro.
   symlinkSync(join(repo, 'node_modules'), join(root, 'node_modules'))
   for (const [name, content] of Object.entries(files)) {
@@ -60,7 +63,9 @@ beforeAll(async () => {
   })
   html = readFileSync(join(root, 'dist/index.html'), 'utf8')
 }, 60_000)
-afterAll(() => rmSync(root, { recursive: true, force: true }))
+afterAll(() => {
+  if (root !== '') rmSync(root, { recursive: true, force: true })
+})
 
 describe('остров-файл в сборке сайта', () => {
   it('короткий скрипт без импортов — модуль сборки, стиль — файл: в страницу не встроено ничего', () => {

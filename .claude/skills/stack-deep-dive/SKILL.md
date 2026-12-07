@@ -20,8 +20,9 @@ description: Проектирование платформы сайта — за
 
 ## Pre-flight
 
-- [ ] FSD-карта поверхности в `../strategy` (`docs/projects/<slug>/fsd/<surface>/`)
-      заведена хотя бы как draft — из `entities.md` растут коллекции, из `pages.md` — маршруты
+- [ ] Слой страницы в `../strategy` (`docs/projects/<slug>/site/<surface>/`: `site-brief.yaml`,
+      `site-map.yaml`, `plans/`) или локальный снимок `./strategy/` заведён — из коллекций карты
+      растут слайсы контента, из `site-map.yaml` и планов — маршруты
 - [ ] `docs/stack/*.md` существуют (или скопированы из `_templates/`)
 
 ## Первая волна решает состав
@@ -72,7 +73,7 @@ service → runtime → content → routing → rendering → seo → styling
 
 ## Cross-kind проверки (обязательны перед промоушном)
 
-- каждая страница `pages.md` FSD-карты — строка в `routing.md` и режим в `rendering.md`
+- каждая страница `site-map.yaml` (у лендинга без карты — `plans/*.yaml`) — строка в `routing.md` и режим в `rendering.md`
 - `indexable` (колонка «индексируется» в `rendering.md`) не противоречит режиму и `guard`:
   индексируемая страница — `static` или `cached`, не `dynamic`; `guard ≠ public` ⇒ `noindex` +
   `private, no-store` + вне sitemap

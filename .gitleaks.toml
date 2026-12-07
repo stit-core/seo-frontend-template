@@ -1,0 +1,16 @@
+title = "seo-frontend-template gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Артефакты сборки вне git (.gitignore) и синтетические тестовые ключи INDEXNOW_KEY"
+paths = [
+  '''(^|/)(dist|\.astro|\.vitest|coverage|node_modules|test-results|playwright-report|\.playwright)/''',
+]
+regexTarget = "secret"
+regexes = [
+  '''^a1b2c3d4-e5f6$''',
+  '''^other-0123456789$''',
+  '''^EdD8dkmdNLlxREi2LkhJjYOH2kyQbJqM3cBKT5fX$''',
+]

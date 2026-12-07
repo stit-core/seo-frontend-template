@@ -1,54 +1,59 @@
-# Getting Started
+# Быстрый путь от форка к своему сайту
 
-> [META] Этот файл — **для потребителя шаблона**. `/de-template` удаляет его при первом
-> разворачивании форка в проект.
+> `[META]` Этот файл — **для потребителя шаблона**. `/de-template` удаляет его при развороте форка в проект.
 
 ## Что это
 
-Шаблон индексируемого сайта: Astro 7 с Node-адаптером, контент — Markdown в git,
-JavaScript — только острова по реестру, один Docker-образ на все среды. Всё, что должно
-находиться в поиске, отдаётся первым HTML-ответом. Приложение за логином — другой
-шаблон, `spa-frontend-template`.
+Шаблон индексируемого сайта стандарта `stit-core`: Astro 7 с Node-адаптером (`output: 'static'`),
+страницы из блоков по планам и copy deck локального снимка `./strategy/`, записи коллекций —
+Markdown в git, клиентский JS — только острова по реестру `ISLANDS`, один Docker-образ на все среды.
+Весь индексируемый контент отдаётся первым HTML-ответом. Кабинет за логином — соседний шаблон
+`spa-frontend-template`.
 
-После форка ты проходишь несколько этапов проектирования, и репозиторий разворачивается
-в самостоятельный сайт, который про шаблон не помнит.
+Форк клонируется во вложенную папку корня проекта `~/git/<org>/site` (рядом с `../strategy` и
+`../infra`). Слой страницы сайта (`site/<surface>/`) и пакет дизайна (`design/`,
+`design/<surface>/ready.yaml`) проектируются до кода в `<org>/strategy`, после чего агент
+(`Claude Code, Codex, Antigravity`) работает здесь из корня проекта или прямым заходом в `site/`.
+Карта соседей и флоу — [`reference/ecosystem.md`](./reference/ecosystem.md).
 
-Проект живёт в одной папке — корне `~/git/<org>/`: форк клонируется в неё (`~/git/<org>/site`).
-До кода всё, что можно, проектируется в `<org>/strategy`, в том числе слой страницы сайта и его
-дизайн; дальше работа идёт из корня: его сессия приходит сюда с задачей или фазой программы хаба
-`<org>/infra`. Прямой заход сюда — тоже нормальный режим. Карта и флоу —
-[`reference/ecosystem.md`](./reference/ecosystem.md).
+## Маршрут онбординга
 
-## Путь
-
-```
-0. Use this template на Gitea → клон → pnpm install
-1. /smartdev          → сводка состояния
+```text
+0. Use this template в Gitea → клон в ~/git/<org>/site → remote template (no_push) → pnpm install
+1. /smartdev          → сводка состояния репо, планов и версии обвязки шаблона
 2. /init-service      → оркестратор онбординга:
-   ├─ привязка к FSD-карте из ../strategy (проектируется там его /fsd-deep-dive)
+   ├─ привязка к слою страницы site/<surface>/ и дизайну из ../strategy (или работа в ./strategy/)
    ├─ /stack-deep-dive → платформа: docs/stack/*.md до status: stable
-   ├─ гейт: стек stable + stable-записи карты + state чист
-   ├─ /de-template    → идентичность, политика ПДн, прунинг reference-набора
-   └─ /scaffold       → свои страницы, коллекции, виджеты
-3. /content           → первые записи
-4. pnpm check         → гейт
-5. /seo-audit         → проверка выдачи
-6. /release           → образ в registry → выкатка через <org>/infra (make bump SVC=site)
+   ├─ гейт: стек stable + снимок ./strategy/ готов + state чист
+   ├─ /de-template    → идентичность, реквизиты оператора и политика ПДн, прунинг reference-набора
+   └─ /scaffold       → свои страницы, коллекции, блоки, фичи и маршруты
+3. /content           → первые записи коллекций
+4. pnpm check         → полный гейт
+5. /seo-audit         → проверка выдачи, живого рантайма и доступности для ботов
+6. /release           → образ в реестр → выкатка через хаб <org>/infra (make bump SVC=site)
 ```
 
 ## Шаг 0: подготовка
 
+Подключите remote шаблона без его тегов и сразу закройте в него push, чтобы случайный push проекта
+не ушёл в канонический шаблон и его публичное зеркало:
+
 ```bash
-nvm use                                   # Node 24
-npm i -g pnpm@10                          # точную версию проекта (packageManager) pnpm подтянет сам
-pnpm install
-pnpm prepare                              # lefthook git-hooks
-pnpm dev                                  # http://localhost:4321
+git remote add --no-tags template git@git.stit.tech:stit-core/seo-frontend-template.git
+git remote set-url --push template no_push
 ```
 
-Демон Astro 7 останавливается `pnpm astro dev stop`.
+Установите зависимости и поднимите dev-сервер:
 
-Как в контейнере — прод-сборка с плейсхолдером origin, штамповка и обёртка сервера:
+```bash
+nvm use                   # Node 24
+npm i -g pnpm@10          # точную версию из packageManager pnpm подтянет сам
+pnpm install
+pnpm prepare              # git-хуки lefthook
+pnpm dev                  # http://localhost:4321 (остановка демона Astro 7: pnpm astro dev stop)
+```
+
+Локальная проверка prod-сборки со штамповкой `SITE_URL` и серверной обёрткой — точно как в контейнере:
 
 ```bash
 pnpm build
@@ -57,66 +62,59 @@ DIST_DIR=dist SITE_URL=http://localhost:3000 sh docker/entrypoint.sh pnpm start
 
 ## Шаг 1: `/smartdev`
 
-Покажет состояние: ветка, активный план, развёрнут ли форк, какие артефакты `draft`.
-На свежем форке скажет «начни с `/init-service`».
+Покажет ветку, активные планы, версию обвязки шаблона (`.template/version`), статус `docs/stack/*.md`
+и наличие снимка `./strategy/`. На свежем форке направит в `/init-service`.
 
 ## Шаг 2: `/init-service`
 
-Скилл ведёт по этапам:
+Оркестратор проводит форк через четыре этапа:
 
-1. **Привязка к FSD-карте.** Карта слайсов проектируется в соседнем `<org>/strategy`
-   (`docs/projects/<slug>/fsd/<surface>/`, его `/fsd-deep-dive`); здесь фиксируются поля
-   `project-slug` / `strategy-path` (дефолт `../strategy`) / `surface` в
-   `docs/stack/service.md`. Соседа нет — скилл подскажет спроектировать карту там и
-   вернуться.
-2. **`/stack-deep-dive`.** Волнами заполняет `docs/stack/*.md` поверх дефолтов шаблона:
-   имя и registry, источник контента и коллекции, маршруты и режимы, канонический хост и
-   бренд, куда уходит форма, какие env. Формы приходят предзаполненными — подтверждаешь
-   или меняешь.
-3. **`/de-template`.** По stable-артефактам: имя пакета, идентичность сайта, реквизиты
-   организации, **реквизиты оператора в политике обработки ПДн** (без них скилл не
-   продолжает), тексты стартовых страниц, редиректы, прунинг reference-набора — с блогом
-   или без.
-4. **`/scaffold`.** Свои страницы (`page`), коллекции контента (`collection`), виджеты и
-   служебные маршруты.
+1. **Привязка к `<org>/strategy` и снимку `./strategy/`.** Для сайтов и лендингов
+   (`web-kind: site | landing`) `strategy` не создаёт FSD-карту `fsd/<surface>/` — вход сайта
+   образуют слой страницы `docs/projects/<slug>/site/<surface>/` (`site-brief.yaml`,
+   `site-map.yaml`, `plans/<page>.yaml`, `copy/<page>*.yaml`), факты и голос (`facts*.yaml`,
+   `voice*.yaml`) и пакет дизайна (`design/`, `design/<surface>/ready.yaml`), спроектированные там
+   скиллом `/design-deep-dive`. В паспорт сервиса `docs/stack/service.md` записываются
+   `project-slug`, `strategy-path` (по умолчанию `../strategy`) и `surface`; сборка читает локальный
+   снимок `./strategy/` (при автономной работе без `../strategy` файлы ведутся в той же форме прямо
+   в `./strategy/`).
+2. **`/stack-deep-dive`.** Волнами заполняет `docs/stack/*.md` поверх дефолтов шаблона: имя и
+   реестр образов, источник контента и коллекции, маршруты и режимы, канонический хост и бренд,
+   канал формы, runtime env — до зелёного `pnpm check:stack --stable`.
+3. **`/de-template`.** Переименовывает пакет, подставляет идентичность сайта, реальные реквизиты
+   оператора и текст политики обработки ПДн (без них разворот останавливается), обновляет тексты
+   стартовых страниц и редиректы, вычищает лишнюю часть reference-набора (с блогом или без) и
+   одноразовые файлы онбординга до чистого `pnpm check:identity`.
+4. **`/scaffold`.** По `site-map.yaml`, `plans/<page>.yaml` и `ready.yaml` создаёт страницы
+   (`page`), коллекции (`collection`), недостающие блоки каталога (`block`), фичи (`feature`) и
+   служебные маршруты (`route`).
 
-## Шаг 3: контент и проверка
+## Шаг 3: контент и гейт
 
 ```bash
 /content              # запись по канону: бюджеты сниппета, translationKey, обложка
 pnpm check:content    # схема, даты, тело без скрытой разметки, ссылки, переводы, redirects.yaml
-pnpm check            # полный гейт
+pnpm check            # полный гейт до push (состав: .claude/rules/tests-pipeline.md § Gate)
 ```
 
-Черновик (`draft: true`) виден только в `astro dev`: в сборке его нет ни в списках, ни
-по URL.
+Черновик (`draft: true`) виден только в `astro dev`: в прод-сборку он не попадает.
 
 ## Шаг 4: выпуск
 
 ```bash
 /seo-audit            # build + seo:check + HTTP-набор + curl по домену + GEO-проба
-/release              # аудит зависимостей, образ, приёмка (pnpm accept:image), тег, пуш, handoff в <org>/infra
+/release              # test:e2e, pnpm audit, образ, pnpm accept:image, тег, пуш, handoff в <org>/infra
 ```
 
-Сайт живёт за Traefik в `<org>/infra`; что он требует от среды и edge (лимит формы, строгий `Host`
-и методы, закрытый не-прод, allowlist ботов) — контракт `docs/reference/infra-handoff.md`. Первый
-релиз на среде — порядок канона хаба (`docs/reference/ecosystem.md § Handoff-блок релиза` в
-`<org>/infra`), его `ACTION` печатает `/release`.
-
-## Гейт перед push
-
-```bash
-pnpm check    # гейт — состав: .claude/rules/tests-pipeline.md § Gate
-```
-
-Его же гоняет pre-push — для пушимого HEAD на чистом дереве; `test:http` — HTTP-набор на
-prod-сервере из этой сборки.
-Браузерный набор (`pnpm test:e2e`) — обязательный шаг `/release`: тянет браузер.
+Требования образа к среде, Traefik и CrowdSec описаны в
+[`reference/infra-handoff.md`](./reference/infra-handoff.md). Первый релиз на среде выкатывается по
+канону хаба (`../infra/docs/reference/ecosystem.md § Handoff-блок релиза`).
 
 ## Когда что-то идёт не так
 
-- **`/smartdev`** — покажет состояние и подскажет следующий шаг
-- **Артефакты не stable** → стек `/stack-deep-dive` здесь; FSD-карта `/fsd-deep-dive` в
-  `<org>/strategy`
-- **Reference-набор мешает** → он удаляется `/de-template` (режимы — его `references/prune.md`)
-- **Страница не в выдаче** → `/seo-audit`
+- **`/smartdev`** — покажет состояние репо и следующий шаг.
+- **Стек или слой страницы не готовы** → `/stack-deep-dive` здесь; слой страницы и пакет дизайна —
+  `/design-deep-dive` в `<org>/strategy`.
+- **Reference-набор мешает** → удаляется скиллом `/de-template` (режимы — `references/prune.md`).
+- **Нужно подтянуть обновления обвязки шаблона** → `/upgrade` (`pnpm template:update`).
+- **Страница не в выдаче или режется ботам** → `/seo-audit`.

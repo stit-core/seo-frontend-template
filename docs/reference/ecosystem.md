@@ -1,30 +1,32 @@
 # Экосистема
 
-Короткая версия для этого репо. Канон карты экосистемы и операционного флоу —
-`docs/reference/ecosystem.md` в `<org>/infra` (форк `project-infra-template-compose`; в корне
-проекта — `../infra/docs/reference/ecosystem.md`).
+Краткая карта роли этого репозитория. Полный канон экосистемы и операционного флоу ведётся в хабе
+`<org>/infra` (форк `project-infra-template-compose`; в корне проекта —
+`../infra/docs/reference/ecosystem.md`).
 
 ## Где этот шаблон
 
-`seo-frontend-template` — шаблон **индексируемого сайта**: контент, который должен
-находиться в поиске, отдаётся первым HTML-ответом. Приложение за логином — другой
-шаблон, `spa-frontend-template`. Проект может иметь оба одновременно: сайт на корне
-домена, приложение на `app.${DOMAIN}`.
+`seo-frontend-template` — шаблон **индексируемого сайта** (`web-kind: site | landing`): контент для
+поисковиков и ИИ-ответов отдаётся первым HTML-ответом без клиентского роутера. Кабинет за логином
+(`web-kind: app`) строится на `spa-frontend-template`. В одном проекте могут работать оба: сайт на
+корневом домене `${DOMAIN}`, кабинет на `app.${DOMAIN}`.
 
-| нужно | берут |
+| задача | шаблон → форк |
 |---|---|
-| страницы, которые ищут в Google и Яндексе; блог, услуги, кейсы, лендинг | **этот шаблон** → форк `<org>/site` |
-| кабинет, дашборд, что угодно за логином | `spa-frontend-template` → форк `<org>/frontend` |
+| страницы для поиска в Google и Яндексе, услуги, кейсы, блог, лендинг | **этот шаблон** → `<org>/site` |
+| личный кабинет, админка, рабочее место за логином | `spa-frontend-template` → `<org>/frontend` |
 
-## Шаблоны и соседи
+## Корень проекта и соседи
 
-Шаблоны `stit-core/*` форкаются в репо клиентской орги `<org>/*`. Проект — папка
-`~/git/<org>/` из шаблона корня `harness-template`: в её корне — карта проекта
-`CLAUDE.md` и общие настройки сессии, в папках корня — форки орги sibling-checkout'ами
-(`../<name>`). Из корня ведётся вся работа ([`project-root.md`](https://github.com/stit-core/project-infra-template-compose/blob/main/docs/reference/project-root.md)):
+Шаблоны `stit-core/*` форкаются в репозитории организации `<org>/*`. Проект живёт в единой папке —
+корне проекта `~/git/<org>/` из шаблона `harness-template` (`<org>/harness`): в корне лежат карта
+`CLAUDE.md` (`AGENTS.md -> CLAUDE.md`) и общая обвязка сессии (`.claude/` и `.agents/`), а форки
+репозиториев клонируются внутрь вложенными папками репо (`../<name>`). Из корня ведётся работа в
+любом агенте (`Claude Code, Codex, Antigravity`, устройство корня —
+[`project-root.md`](https://github.com/stit-core/project-infra-template-compose/blob/main/docs/reference/project-root.md)):
 
-```
-~/git/<org>/   ← harness-template (<org>/harness): CLAUDE.md, .claude/, local/
+```text
+~/git/<org>/   ← harness-template (<org>/harness): CLAUDE.md, AGENTS.md, .claude/, .agents/, local/
 ├─ strategy/   ← business-strategy-template
 ├─ infra/      ← project-infra-template-compose
 ├─ site/       ← seo-frontend-template (этот репо)
@@ -36,65 +38,68 @@
 
 | шаблон → форк | роль |
 |---|---|
-| `harness-template` → `<org>/harness` | корень проекта: карта проекта `CLAUDE.md`, общие настройки сессии, скиллы корня |
-| `business-strategy-template` → `<org>/strategy` | design-time source of truth: бизнес, AJTBD, SWOT, карта гипотез, карта процесса-опыта, продукты (vision/surface, interface — карта реализации историй, screens, **FSD-карта `fsd/<surface>/`**, слой страницы сайта, дизайн, telegram-bot-flow, mobile, services + domains), ИТ-периметр |
-| `project-infra-template-compose` → `<org>/infra` | runtime проекта (docker-compose на VPS) и **хаб**: программы сквозных задач, выкатка тегов (`make bump`) |
-| `go-backend-template` → `<org>/backend` | Go-сервис: HTTP API и данные — если сайту нужны данные извне |
-| `spa-frontend-template` → `<org>/frontend` | React SPA (кабинет, всё за логином) |
-| `seo-frontend-template` → `<org>/site` | **этот репо**: Astro SEO-сайт — контент, маршруты, SEO, форма, Docker-образ |
+| `harness-template` → `<org>/harness` | корень проекта: карта `CLAUDE.md` (`AGENTS.md`), общие запреты сессии и скиллы корня (`/init-root`, `/root-status`, `/plan-fact`) |
+| `business-strategy-template` → `<org>/strategy` | design-time источник истины: бизнес, AJTBD, SWOT, Карта гипотез, Карта процесса-опыта, продукты (`vision`/`surface`; у сайта и лендинга — слой страницы `site/<surface>/` и дизайн `design/`; у кабинета — `interface`, `screens`, `fsd/<surface>/`; у бота и мобильного — `telegram-bot-flow`, `mobile`; `services` + `domains`), ИТ-периметр |
+| `project-infra-template-compose` → `<org>/infra` | рантайм проекта (Docker Compose на VPS с `zram` `zstd` и `mem_limit`) и **хаб**: программы сквозных задач, выкатка через хаб (`make bump`) и приёмка (`make accept`) |
+| `go-backend-template` → `<org>/backend` | Go-сервис (API и миграции), если сайту нужны внешние данные или приёмник заявок |
+| `spa-frontend-template` → `<org>/frontend` | React SPA (кабинет за логином) |
+| `seo-frontend-template` → `<org>/site` | **этот репо**: Astro SEO-сайт — страницы из блоков, контент, SEO/GEO, форма, Docker-образ |
 | `telegram-bot-template` → `<org>/<bot>` | Telegram-бот (Python, aiogram) |
-| `mobile-template` → `<org>/mobile` | KMP-приложение Android + iOS; релиз — в магазины |
+| `mobile-template` → `<org>/mobile` | KMP-приложение Android и iOS; выпуск — в магазины приложений |
 
-Библиотеки экосистемы — `golibinfra` (киты Go-сервисов) и `pylibinfra` (киты бота); сайт их не
-потребляет. Итого 8 шаблонов и 2 библиотеки.
+Слои методов `strategy` хранятся файлами в git, а единое веб-приложение для четырёх методов (КПО,
+КРИ, Карта гипотез, LinkedSWOT) развивается в организации `stit-core-app`: первый метод — Карта
+процесса-опыта — выпущен и работает, остальные подключаются по его образцу. Общие библиотеки китов —
+`golibinfra` (Go) и `pylibinfra` (Python); сайт их не использует. Итого 8 шаблонов и 2 библиотеки.
 
-## Как сюда приходят
+## Операционный флоу
 
-1. **Корень проекта — первым.** Папка `~/git/<org>/` с картой проекта `CLAUDE.md` заводится из
-   шаблона корня `harness-template`; в неё клонируются все репо проекта (этот — в `site/`), и из
-   неё ведётся вся работа — одной сессией Claude Code.
-2. **Сначала проектирование — `<org>/strategy`.** До кода там проектируется всё, что можно, по
-   порядку: материалы заказчика и верхние слои по желанию → продукт и, примерно параллельно,
-   набросок дизайн-системы → Карта реализации историй → экраны, тексты интерфейса, компоненты
-   дизайн-системы → макет → FSD-карта → домены, сервисы, ИТ-периметр. У сайта и лендинга Карты
-   реализации историй и экранов нет: после продукта и наброска дизайн-системы — слой страницы →
-   облик → макет. Порядок — рекомендация: пропуск пишется долгом и работу не держит. Код
-   начинается, когда проект продуман.
-3. **Реализация — из корня.** Сессия корня (или её фоновый агент) приходит сюда, в `site/`, с
-   задачей или фазой программы и работает **обвязкой этого репо**: сначала `CLAUDE.md` (с ним
-   подхватываются правила и скиллы репо), дальше — словарь `pnpm`, скиллы, гейт `pnpm check`.
-   Сквозная задача — программа в `.claude/plans/` хаба `<org>/infra`; её фаза ведётся планом
-   здесь (`/plan`, `parent: infra:<slug>`). Изменение дизайна по ходу — в `../strategy`,
-   скиллами strategy, а не здесь.
-4. **Прямой заход сюда** (сессия в папке репо) — нормальный режим: та же обвязка, а то, что
-   задевает соседей, оформляется handoff-блоком для хаба — его печатает `/release`; контракт
-   сервиса `site` с хабом — [`infra-handoff.md`](./infra-handoff.md).
+1. **Корень проекта — первым.** Папка `~/git/<org>/` заводится из `harness-template` скиллом корня
+   `/init-root`; внутрь вложенными папками клонируются репозитории проекта (этот — в `site/`), и из
+   корня ведётся работа одной сессией агента (`Claude Code, Codex, Antigravity`).
+2. **До кода — проектирование в `<org>/strategy`.** Материалы заказчика и верхние слои (по желанию) →
+   продукт (`vision.md`, `surface.md`) параллельно с наброском дизайн-системы. Дальше маршруты
+   расходятся по роду поверхности: у кабинета (`web-kind: app`) идут Карта реализации историй →
+   экраны → макет → FSD-карта `fsd/<surface>/`; у сайта и лендинга (`web-kind: site | landing`) ни
+   КРИ, ни экранов, ни `fsd/<surface>/` в `strategy` нет — скиллом `/design-deep-dive` проектируются
+   слой страницы `site/<surface>/`, факты и голос (`facts*.yaml`, `voice*.yaml`) и пакет дизайна
+   `design/` + `design/<surface>/` с манифестом `ready.yaml` (сам код внутри `src/` при этом
+   организован по FSD под Astro).
+3. **Реализация — из корня.** Сессия корня (или её фоновый субагент) заходит в `site/` с задачей или
+   фазой программы хаба `<org>/infra` (`parent: infra:<slug>`) и работает **обвязкой этого репо**:
+   читает `CLAUDE.md` (`AGENTS.md`), правила `.claude/rules/` (`.agents/rules/`), применяет скиллы и
+   полный гейт `pnpm check`, сверяя контракты вплоть до живого HTTP-рантайма и чистоты логов. Правки
+   структуры страниц, текстов или дизайн-системы вносятся в `../strategy` её скиллами и обновляются
+   в локальном снимке `./strategy/`.
+4. **Прямой заход в `site/`** (сессия открыта в папке репо) — штатный режим с той же обвязкой;
+   требования к инфраструктуре и edge передаются блоком `=== INFRA HANDOFF ===` из `/release`
+   (контракт сервиса `site` — [`infra-handoff.md`](./infra-handoff.md)).
 
 ## Что репо берёт и отдаёт
 
 | источник | потребитель | что |
 |---|---|---|
-| `../strategy/docs/projects/<slug>/fsd/<surface>/` | `site/` | карта слайсов — вход `/scaffold` и `/de-template` |
-| `../strategy/.claude/skills/design-deep-dive/` (база знаний и утилиты) | `site/` | нормы SEO и GEO: реестр ботов `crawlers.yaml` — копией в `src/shared/seo` (сверяет `pnpm geo:probe`), `geo_probe.py` — шаг `/seo-audit`, `copy_lint.py` — шаг `/content`; утилиты запускаются из чекаута соседа его окружением, без соседа шаги пропускаются |
-| `docs/stack/**` (здесь) | `/de-template`, `/scaffold` | платформенные решения: источник контента, маршруты, режимы, env |
+| `../strategy/docs/projects/<slug>/` (`site/<surface>/`, `facts*.yaml`, `voice*.yaml`, `design/`, `design/<surface>/ready.yaml`, `integration.md`) → снимок `./strategy/` | `site/` | бриф `site-brief.yaml`, карта `site-map.yaml`, планы секций `plans/<page>.yaml`, тексты и мета `copy/<page>*.yaml`, факты с `machine`, пакет дизайна и манифест `ready.yaml` (`ready: true`) + копии каталогов `strategy/kb/site/` — вход сборки, `/de-template` и `/scaffold` |
+| `../strategy/.claude/skills/design-deep-dive/` (база знаний и утилиты) | `site/` | нормы SEO и GEO: реестр ботов `crawlers.yaml` копией в `src/shared/seo` (сверяет `pnpm geo:probe`), `geo_probe.py` в `/seo-audit`, `copy_lint.py` в `/content`; без соседней рабочей копии утилиты пропускаются |
+| `docs/stack/**` (здесь) | `/de-template`, `/scaffold` | платформенные решения: паспорт сервиса, источник контента, маршруты, режимы, env |
 | `docs/reference/deployment.md` (здесь) | `infra/` | env-контракт образа |
-| `docs/reference/infra-handoff.md` (здесь) | `infra/` | контракт сервиса `site`: что гарантирует образ, требования к среде и edge, боты, приёмка; исполняет стек хаба |
-| образ `<registry>/<org>/site:vX.Y.Z` | `infra/` | `/release` пушит (registry — `REGISTRY_HOST`, дефолт `git.stit.tech`); выкатка — `make bump SVC=site TAG=<v>` там (правит `SITE_TAG` в `.env` VPS) |
+| `docs/reference/infra-handoff.md` (здесь) | `infra/` | контракт сервиса `site`: образ, требования к среде, Traefik, CrowdSec, боты и приёмка |
+| образ `<registry>/<org>/site:vX.Y.Z` | `infra/` | публикует `/release` (реестр `REGISTRY_HOST`, по умолчанию `git.stit.tech`); выкатка через хаб — `make bump SVC=site TAG=vX.Y.Z` в `<org>/infra` с приёмкой `make accept SVC=site` и проверкой `make logs SVC=site` |
 
-Резолв путей соседа — поля `project-slug` / `strategy-path` (дефолт `../strategy`) /
-`surface` в `docs/stack/service.md`. Чтение strategy — read-only и одностороннее: этот
-репо в неё не пишет.
+Резолв соседней рабочей копии задают поля `project-slug`, `strategy-path` (по умолчанию
+`../strategy`) и `surface` в паспорте `docs/stack/service.md`. Чтение `strategy` одностороннее и
+только на чтение.
 
-Этот репо **останавливается на образе в registry**: деплой-команды чужих репо (`make bump`,
-`make ship`, ssh) отсюда не запускаются — `/release` печатает handoff-блок, применяет его
-агент или оператор в `<org>/infra` по канону хаба (`docs/reference/ecosystem.md § Handoff-блок
-релиза` там). Контракт сервиса `site` — `infra-handoff.md`, env-контракт образа — `deployment.md`.
+Этот репозиторий **останавливается на образе в реестре**: деплой-команды чужих репо (`make bump`,
+`make ship`, `ssh`) и ручные правки на VPS мимо Git запрещены — `/release` печатает блок
+`INFRA HANDOFF`, который применяется в хабе `<org>/infra`.
 
-## Шаблон vs проект
+## Обвязка — из шаблона
 
-Шаблоны живут под оргом `stit-core`; этот форкается через Gitea «Use this template».
-Форк проходит `/init-service` → `/stack-deep-dive` → `/de-template`, после чего
-становится самостоятельным проектом и про шаблон не помнит. Обычный merge апстрима недоступен:
-«Use this template» схлопывает историю. Обвязку новых версий шаблона форк забирает
-`pnpm template:update` — изменения путей `.template/paths` от версии `.template/version` до тега
-шаблона трёхсторонним слиянием.
+Форк создаётся через Gitea «Use this template» (история схлопывается, поэтому обычный `git merge`
+апстрима не используется), сразу подключает `template` без тегов и с закрытым push
+(`git remote add --no-tags template … && git remote set-url --push template no_push`), проходит
+`/init-service` → `/stack-deep-dive` → `/de-template` и очищает все следы лица шаблона
+(`pnpm check:identity`). Обновления правил, скиллов, скриптов и базовых слоёв форк забирает через
+`pnpm template:update` (скилл `/upgrade`): трёхсторонним слиянием путей `.template/paths` от
+`.template/version` до нового тега шаблона в `refs/template/*`.
